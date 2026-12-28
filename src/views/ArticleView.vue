@@ -4,6 +4,7 @@ import { useUserStore } from '@/stores/user'
 import { addComment, getComments, removeComment, type CommentItem } from '@/utils/comment'
 import { showConfirmDialog, showSuccessToast, showToast } from 'vant'
 import { getStoredCustomAvatar } from '@/utils/storage'
+import { resolveUserAvatar } from '@/utils/presetAvatars'
 import { computed, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -25,7 +26,7 @@ const currentUserId = computed(() => userStore.userId || 'local-user')
 // 评论头像：自己用当前头像；其它用户优先读他们各自保存的自定义头像
 const commentAvatar = (item: CommentItem): string => {
   if (item.userId === currentUserId.value) return userStore.effectiveAvatar
-  return getStoredCustomAvatar(item.userId) || item.avatar
+  return getStoredCustomAvatar(item.userId) || resolveUserAvatar(item.username, item.avatar)
 }
 
 // 获取面经详情
@@ -172,7 +173,7 @@ const onDeleteComment = async (item: CommentItem) => {
           <h1 class="header-title">{{ article.stem }}</h1>
           <div class="meta">
             <!-- 作者头像 -->
-            <img class="author-avatar" :src="article.avatar" alt="" />
+            <img class="author-avatar" :src="resolveUserAvatar(article.creator, article.avatar)" alt="" />
             <div class="meta-text">
               <span class="creator">{{ article.creator }}</span>
               <span class="other">

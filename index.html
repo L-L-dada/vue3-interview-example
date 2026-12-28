@@ -30,7 +30,32 @@
             '.boot-splash video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#fff}' +
             '.boot-splash canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#fff;opacity:0}' +
             '.boot-splash.fb canvas{opacity:1}' +
-            '.boot-splash.hide{opacity:0;pointer-events:none}';
+            '.boot-splash.hide{opacity:0;pointer-events:none}' +
+            '.boot-splash.branding video,.boot-splash.branding canvas{opacity:0}' +
+            '.boot-brand{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;' +
+            'align-items:center;justify-content:center;overflow:hidden;' +
+            'background:linear-gradient(160deg,#f5eddc 0%,#fffdf8 52%,#f3e7d2 100%)}' +
+            '.boot-brand .bb-ring{position:absolute;width:200px;height:200px;border-radius:50%;' +
+            'border:1px solid rgba(156,107,63,.3);box-shadow:0 0 0 18px rgba(156,107,63,.05);' +
+            'animation:bbRing 2.1s ease-out both}' +
+            '.boot-brand .bb-logo{position:relative;font-size:46px;line-height:1.1;font-weight:800;' +
+            'letter-spacing:10px;padding-left:10px;color:#9c6b3f;' +
+            'text-shadow:0 6px 18px rgba(156,107,63,.22);' +
+            'animation:bbLogo 2.1s cubic-bezier(.22,1,.36,1) both}' +
+            '.boot-brand .bb-sub{position:relative;margin-top:12px;font-size:12px;letter-spacing:2px;' +
+            'color:#a98460;animation:bbSub 2.1s ease both}' +
+            '.boot-brand .bb-line{position:absolute;bottom:34%;height:2px;border-radius:2px;' +
+            'background:linear-gradient(90deg,transparent,#9c6b3f,transparent);' +
+            'animation:bbLine 2.1s ease both}' +
+            '@keyframes bbLogo{0%{opacity:0;transform:scale(.72) translateY(12px);filter:blur(6px)}' +
+            '42%{opacity:1;transform:scale(1);filter:blur(0)}76%{transform:scale(1.03)}' +
+            '100%{opacity:1;transform:scale(1)}}' +
+            '@keyframes bbSub{0%{opacity:0;transform:translateY(8px)}42%{opacity:0}' +
+            '100%{opacity:1;transform:translateY(0)}}' +
+            '@keyframes bbRing{0%{opacity:0;transform:scale(.55)}40%{opacity:1}' +
+            '100%{opacity:.3;transform:scale(1.12)}}' +
+            '@keyframes bbLine{0%{opacity:0;width:0}42%{opacity:1;width:70px}' +
+            '100%{opacity:.35;width:112px}}';
           document.head.appendChild(bootStyle);
           var splash = document.createElement('div');
           splash.className = 'boot-splash';
@@ -58,11 +83,27 @@
           var dur = 5.2649;
           var lastProgress = performance.now();
           var playT0 = 0;
+          var brandStarted = false;
           function finish() {
             if (finished) return;
             finished = true;
             splash.classList.add('hide');
             setTimeout(function () { splash.remove(); }, 400);
+          }
+          /* 视频结束后追加“面经”品牌动画，再进入登录页 */
+          function startBrand() {
+            if (finished || brandStarted) return;
+            brandStarted = true;
+            var brand = document.createElement('div');
+            brand.className = 'boot-brand';
+            brand.innerHTML =
+              '<div class="bb-ring"></div>' +
+              '<div class="bb-logo">面经</div>' +
+              '<div class="bb-sub">真实大厂面经 · 看看别人被问了什么</div>' +
+              '<div class="bb-line"></div>';
+            splash.appendChild(brand);
+            splash.classList.add('branding');
+            setTimeout(finish, 2100);
           }
           splash.addEventListener('click', finish);
 
@@ -94,9 +135,9 @@
               if (finished) return;
               var now = performance.now();
               var t = (now - t0) / 1000;
-              if (t >= dur) { finish(); return; }
-              /* 逐帧渲染 2.5s 没有任何新画面：不再干等，直接进入应用 */
-              if (now - lastDrawAt > 2500) { finish(); return; }
+              if (t >= dur) { startBrand(); return; }
+              /* 逐帧渲染 2.5s 没有任何新画面：不再干等，播品牌动画后进入应用 */
+              if (now - lastDrawAt > 2500) { startBrand(); return; }
               if (seeking && now - seekStart > 600) seeking = false;
               if (!seeking) {
                 var target = Math.min(Math.floor(t * 30) / 30, Math.max(0, dur - 0.04));
@@ -132,7 +173,7 @@
               startFallback(0);
               return;
             }
-            finish();
+            startBrand();
           });
           video.addEventListener('timeupdate', function () {
             if (mode !== 'native' || finished) return;
@@ -154,8 +195,8 @@
               startFallback();
             }
           }, 150);
-          /* 最终兜底：9s 一定进入应用 */
-          setTimeout(finish, 9000);
+          /* 最终兜底：视频 + 品牌动画总时长仍超时，则强制进入应用（不晚于 11.5s） */
+          setTimeout(finish, 11500);
           return;
         }
         document.documentElement.classList.add('shell-mode');

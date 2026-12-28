@@ -4,11 +4,13 @@ import { useUserStore } from '@/stores/user'
 import { showSuccessToast } from 'vant'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { getStoredLastUsername } from '@/utils/storage'
 
 const router = useRouter()
 const userStore = useUserStore()
 
-const username = ref('sujiehao')
+// 每次进入都需重新登录：预填上一次登录的账号，只需确认密码即可
+const username = ref(getStoredLastUsername() || 'sujiehao')
 const password = ref('123456')
 const showPwd = ref(false)
 const loading = ref(false)
@@ -91,6 +93,7 @@ const onSubmit = async (values: LoginData) => {
       </div>
     </div>
 
+    <p class="tips">为确认是本人操作，每次进入都需要重新登录</p>
     <p class="tips">登录即代表同意《用户协议》与《隐私政策》</p>
   </div>
 </template>

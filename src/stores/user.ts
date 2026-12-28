@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import { loginAPI, getUserProfileAPI, logoutAPI, type UserProfile } from '@/apis/user'
 import { useArticleStore } from '@/stores/article'
+import { resolveUserAvatar } from '@/utils/presetAvatars'
 import {
   setStoredToken,
   getStoredToken,
@@ -11,19 +12,11 @@ import {
   removeStoredUserProfile,
   getStoredCustomAvatar,
   setStoredCustomAvatar,
-  removeStoredCustomAvatar
+  removeStoredCustomAvatar,
+  setStoredLastUsername
 } from '@/utils/storage'
 
-// 默认头像（data URI，未登录/未设置头像时的兜底）：棕底米黄小人
-const DEFAULT_AVATAR =
-  'data:image/svg+xml;charset=utf-8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">' +
-      '<rect width="80" height="80" fill="#9C6B3F"/>' +
-      '<circle cx="40" cy="31" r="14" fill="#F5EDDC" opacity=".95"/>' +
-      '<path d="M12 76c2-17 14-26 28-26s26 9 28 26z" fill="#F5EDDC" opacity=".95"/>' +
-      '</svg>'
-  )
+// 默认头像：按用户名从预设风景头像里固定分配一张（未自定义头像时展示）
 
 // 从 JWT 中解析用户 id：即使还没拿到用户资料，也能拿到稳定的用户标识（用于区分每个用户的头像/评论）
 const parseUserIdFromToken = (raw: string): string => {
@@ -63,9 +56,11 @@ export const useUserStore = defineStore('user', () => {
     customAvatar.value = id ? getStoredCustomAvatar(id) : ''
   })
 
-  // 实际展示用的头像：自定义头像 > 接口头像 > 默认头像
+  // 实际展示用的头像：自定义头像 > 按用户名分发的预设风景头像（接口默认图标不再使用）
   const effectiveAvatar = computed(
-    () => customAvatar.value || userProfile.value?.avatar || DEFAULT_AVATAR
+    () =>
+      customAvatar.value ||
+      resolveUserAvatar(userProfile.value?.username || userId.value, userProfile.value?.avatar)
   )
 
   // 登录
@@ -74,6 +69,7 @@ export const useUserStore = defineStore('user', () => {
       const res = await loginAPI(loginData)
       token.value = res.data.token
       setStoredToken(res.data.token)
+      setStoredLastUsername(loginData.username)
       // 换了账号：清掉上一个账号缓存的资料与文章列表，等页面重新拉取当前用户的资料与列表
       userProfile.value = null
       removeStoredUserProfile()

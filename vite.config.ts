@@ -50,6 +50,7 @@ export default defineConfig({
       'vant/es/grid/style/index',
       'vant/es/grid-item/style/index',
       'vant/es/empty/style/index',
+      'vant/es/search/style/index',
       'vant/es/share-sheet/style/index',
       'vant/es/popup/style/index',
       'vant/es/uploader/style/index'

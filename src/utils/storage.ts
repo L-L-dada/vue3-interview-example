@@ -3,6 +3,8 @@ import type { UserProfile } from "@/apis/user"
 // 存储工具函数
 const TOKEN_KEY = 'interview_token'
 const USER_PROFILE_KEY = 'interview_user_profile'
+// 上一次登录的用户名（用于重新登录时预填账号）
+const LAST_USERNAME_KEY = 'interview_last_username'
 // 每个用户各自的自定义头像：interview_custom_avatar:<userId>
 // 兼容旧版单 Key（interview_custom_avatar），读取时自动迁移到当前用户名下
 const LEGACY_CUSTOM_AVATAR_KEY = 'interview_custom_avatar'
@@ -32,6 +34,21 @@ export const setStoredToken = (token: string): void => {
  */
 export const removeStoredToken = (): void => {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+/**
+ * 获取上一次登录的用户名
+ */
+export const getStoredLastUsername = (): string => {
+  return localStorage.getItem(LAST_USERNAME_KEY) || ''
+}
+
+/**
+ * 保存上一次登录的用户名
+ */
+export const setStoredLastUsername = (username: string): void => {
+  if (!username) return
+  localStorage.setItem(LAST_USERNAME_KEY, username)
 }
 
 /**

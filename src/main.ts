@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { removeStoredToken, removeStoredUserProfile } from './utils/storage'
 
 // 手动导入 Vant 函数式API样式
 import "vant/es/toast/style"
@@ -25,5 +26,9 @@ const mountApp = async () => {
 }
 
 if (!isOuterShell) {
+  // 安全策略：每次进入（打开页面 / 刷新 / 从外壳重新载入）都确认账户，必须重新登录。
+  // 只清登录态，预设/自定义头像、评论、反馈等本地数据保留。
+  removeStoredToken()
+  removeStoredUserProfile()
   mountApp()
 }

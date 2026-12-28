@@ -11,6 +11,37 @@ export const useArticleStore = defineStore('article', () => {
   const isFinished = ref(false)
   const pageSize = ref(10)
 
+  // 全量面经缓存：仅在使用“分类 / 搜索”时按需加载（接口单页最多 100 条，共 6 页）
+  const allArticles = ref<Article[]>([])
+  const allLoaded = ref(false)
+  const allLoading = ref(false)
+  let allPromise: Promise<void> | null = null
+
+  const loadAllArticles = (): Promise<void> => {
+    if (allLoaded.value) return Promise.resolve()
+    if (allPromise) return allPromise
+    allLoading.value = true
+    allPromise = (async () => {
+      const first = await getArticlesAPI({ current: 1, sorter: 'weight_desc', pageSize: 100 })
+      const rows = [...first.data.rows]
+      const pageTotal = first.data.pageTotal
+      if (pageTotal > 1) {
+        const rest = await Promise.all(
+          Array.from({ length: pageTotal - 1 }, (_, i) =>
+            getArticlesAPI({ current: i + 2, sorter: 'weight_desc', pageSize: 100 })
+          )
+        )
+        rest.forEach((res) => rows.push(...res.data.rows))
+      }
+      allArticles.value = rows
+      allLoaded.value = true
+    })().finally(() => {
+      allPromise = null
+      allLoading.value = false
+    })
+    return allPromise
+  }
+
   // 获取文章列表
   const getArticles = async (params?: Partial<ArticleListParams>) => {
     isLoading.value = true
@@ -71,6 +102,8 @@ export const useArticleStore = defineStore('article', () => {
   const resetState = () => {
     clearArticles()
     isLoading.value = false
+    allArticles.value = []
+    allLoaded.value = false
   }
 
   return {
@@ -80,7 +113,11 @@ export const useArticleStore = defineStore('article', () => {
     isLoading,
     isFinished,
     pageSize,
+    allArticles,
+    allLoaded,
+    allLoading,
     getArticles,
+    loadAllArticles,
     refreshArticles,
     changeSorter,
     clearArticles,

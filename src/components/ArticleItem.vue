@@ -1,18 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Article } from '@/apis/article'
+import { resolveUserAvatar } from '@/utils/presetAvatars'
 
 interface Props {
   item: Article
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+
+// 作者头像：接口统一返回官方默认图标，这里按作者名随机分配一张固定的预设风景头像
+const authorAvatar = computed(() => resolveUserAvatar(props.item.creator, props.item.avatar))
 </script>
 
 <template>
   <van-cell class="article-item" @click="$router.push(`/article/${item.id}`)">
     <template #title>
       <div class="head">
-        <img :src="item.avatar" alt="" />
+        <img :src="authorAvatar" alt="" />
         <div class="con">
           <p class="title van-ellipsis">{{ item.stem }}</p>
           <p class="other">{{ item.creator }} | {{ item.createdAt }}</p>
