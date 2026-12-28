@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ArticleItem from '@/components/ArticleItem.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { getArticlesCollectAPI, type Article } from '@/apis/article'
 import { ref } from 'vue'
 
@@ -41,7 +42,11 @@ const getCollectList = async () => {
 
 <template>
   <div class="collect-view">
-    <van-nav-bar fixed title="我的收藏" />
+    <van-nav-bar fixed title="我的收藏">
+      <template #right>
+        <BrandLogo />
+      </template>
+    </van-nav-bar>
     <van-list
       v-model:loading="isLoading"
       v-model:error="error"

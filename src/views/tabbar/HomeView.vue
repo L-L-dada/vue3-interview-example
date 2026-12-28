@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ArticleItem from '@/components/ArticleItem.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useArticleStore } from '@/stores/article'
 import type { Article } from '@/apis/article'
 import { ARTICLE_CATEGORIES, classifyArticle, getArticlePlainText } from '@/utils/articleCategory'
@@ -418,7 +419,7 @@ onBeforeUnmount(() => {
         最新
       </a>
       <div class="logo">
-        <div class="logo-text">面经</div>
+        <BrandLogo />
       </div>
     </nav>
 
@@ -540,14 +541,7 @@ onBeforeUnmount(() => {
     flex: 1;
     display: flex;
     justify-content: flex-end;
-
-    .logo-text {
-      font-size: 18px;
-      font-weight: bold;
-      color: var(--van-primary-color);
-      margin-right: 16px;
-      line-height: 44px;
-    }
+    padding-right: 12px;
   }
 }
 

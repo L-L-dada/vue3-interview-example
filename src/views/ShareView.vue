@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
 import { computed, ref } from 'vue'
 import { showSuccessToast, showToast } from 'vant'
 
@@ -83,7 +84,11 @@ const onSelect = async (option: ShareOption) => {
 
 <template>
   <div class="subpage share-view">
-    <van-nav-bar title="推荐分享" left-arrow left-text="返回" fixed @click-left="$router.back()" />
+    <van-nav-bar title="推荐分享" fixed>
+      <template #right>
+        <BrandLogo />
+      </template>
+    </van-nav-bar>
 
     <!-- 品牌介绍卡片 -->
     <div class="share-card">

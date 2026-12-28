@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
 import { onMounted, ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import {
@@ -148,6 +149,12 @@ const handleLogout = async () => {
 
 <template>
   <div class="user-page">
+    <van-nav-bar fixed class="user-nav">
+      <template #right>
+        <BrandLogo />
+      </template>
+    </van-nav-bar>
+
     <!-- 个人信息卡片 -->
     <div class="profile-card">
       <div class="avatar-wrap" role="button" aria-label="更换头像" @click="openAvatarSheet">
@@ -245,7 +252,7 @@ const handleLogout = async () => {
 .user-page {
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 16px 12px 70px;
+  padding: 62px 12px 70px;
   background: #f5eddc;
 
   .profile-card {

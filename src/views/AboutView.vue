@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -14,7 +15,11 @@ const features = [
 
 <template>
   <div class="subpage about-view">
-    <van-nav-bar title="关于我们" left-arrow left-text="返回" fixed @click-left="$router.back()" />
+    <van-nav-bar title="关于我们" fixed>
+      <template #right>
+        <BrandLogo />
+      </template>
+    </van-nav-bar>
 
     <!-- 品牌头部（点击返回首页） -->
     <div class="about-head" role="button" tabindex="0" @click="goHome" @keyup.enter="goHome">

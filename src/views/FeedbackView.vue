@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandLogo from '@/components/BrandLogo.vue'
 import { computed, onMounted, ref } from 'vue'
 import { showSuccessToast, showToast } from 'vant'
 
@@ -84,7 +85,11 @@ const onSubmit = async () => {
 
 <template>
   <div class="subpage feedback-view">
-    <van-nav-bar title="意见反馈" left-arrow left-text="返回" fixed @click-left="$router.back()" />
+    <van-nav-bar title="意见反馈" fixed>
+      <template #right>
+        <BrandLogo />
+      </template>
+    </van-nav-bar>
 
     <van-form @submit="onSubmit">
       <div class="card">
