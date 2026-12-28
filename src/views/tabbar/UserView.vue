@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useUserStore } from '@/stores/user'
 import {
   showConfirmDialog,
@@ -9,9 +9,17 @@ import {
   type UploaderFileListItem
 } from 'vant'
 import { useRouter } from 'vue-router'
+import { PRESET_AVATARS, type PresetAvatar } from '@/utils/presetAvatars'
 
 const router = useRouter()
 const userStore = useUserStore()
+
+// 头像选择面板（预设风景头像 + 本地上传）
+const avatarSheetShow = ref(false)
+
+const openAvatarSheet = () => {
+  avatarSheetShow.value = true
+}
 
 onMounted(() => {
   // 失败（如 token 过期）由响应拦截器统一提示并跳登录页，这里捕获避免未处理的 Promise 拒绝
@@ -67,11 +75,27 @@ const onAfterRead = async (item: UploaderFileListItem | UploaderFileListItem[]) 
     const dataUrl = await resizeToSquare(src)
     const saved = userStore.setCustomAvatar(dataUrl)
     if (!saved) throw new Error('未获取到当前用户信息')
+    avatarSheetShow.value = false
     showSuccessToast('头像已更新')
   } catch (error) {
     console.error('头像更新失败:', error)
     showFailToast('头像更新失败，请换一张图片试试')
   }
+}
+
+// 选择预设头像：直接保存对应图片路径到当前用户名下
+const choosePreset = (item: PresetAvatar) => {
+  if (userStore.customAvatar === item.src) {
+    avatarSheetShow.value = false
+    return
+  }
+  const saved = userStore.setCustomAvatar(item.src)
+  if (!saved) {
+    showFailToast('未获取到当前用户信息')
+    return
+  }
+  avatarSheetShow.value = false
+  showSuccessToast('头像已更新')
 }
 
 const onOversize = () => {
@@ -88,6 +112,7 @@ const resetAvatar = async () => {
       cancelButtonText: '取消'
     })
     if (!userStore.resetCustomAvatar()) throw new Error('未获取到当前用户信息')
+    avatarSheetShow.value = false
     showSuccessToast('已恢复默认头像')
   } catch (error) {
     // 用户取消
@@ -125,24 +150,15 @@ const handleLogout = async () => {
   <div class="user-page">
     <!-- 个人信息卡片 -->
     <div class="profile-card">
-      <van-uploader
-        class="avatar-uploader"
-        accept="image/*"
-        :preview-image="false"
-        :max-size="2 * 1024 * 1024"
-        @oversize="onOversize"
-        :after-read="onAfterRead"
-      >
-        <div class="avatar-wrap">
-          <van-image class="avatar" round fit="cover" :src="userStore.effectiveAvatar" alt="" />
-          <span class="avatar-edit">
-            <van-icon name="photograph" />
-          </span>
-        </div>
-      </van-uploader>
+      <div class="avatar-wrap" role="button" aria-label="更换头像" @click="openAvatarSheet">
+        <van-image class="avatar" round fit="cover" :src="userStore.effectiveAvatar" alt="" />
+        <span class="avatar-edit">
+          <van-icon name="photograph" />
+        </span>
+      </div>
       <div class="profile-info">
         <h3>{{ userStore.userProfile?.username || '面经用户' }}</h3>
-        <p>点击头像设置专属头像</p>
+        <p>点击头像选择预设头像或上传图片</p>
       </div>
     </div>
 
@@ -167,6 +183,61 @@ const handleLogout = async () => {
       />
       <van-cell title="退出登录" icon="close" is-link @click="handleLogout" />
     </van-cell-group>
+
+    <!-- 更换头像面板：预设头像库 + 本地上传 -->
+    <van-popup
+      v-model:show="avatarSheetShow"
+      position="bottom"
+      round
+      safe-area-inset-bottom
+      class="avatar-sheet-popup"
+    >
+      <div class="avatar-sheet">
+        <div class="sheet-header">
+          <span class="sheet-title">更换头像</span>
+          <van-icon name="cross" class="sheet-close" @click="avatarSheetShow = false" />
+        </div>
+
+        <van-uploader
+          class="upload-trigger"
+          accept="image/*"
+          :preview-image="false"
+          :max-size="2 * 1024 * 1024"
+          @oversize="onOversize"
+          :after-read="onAfterRead"
+        >
+          <van-button class="upload-btn" round block icon="photograph">从相册选择图片</van-button>
+        </van-uploader>
+
+        <p class="sheet-tip">或从下面选一张预设风景头像</p>
+
+        <div class="preset-grid">
+          <button
+            v-for="item in PRESET_AVATARS"
+            :key="item.id"
+            type="button"
+            class="preset-item"
+            :class="{ active: userStore.customAvatar === item.src }"
+            :aria-label="`预设头像 ${item.id}`"
+            @click="choosePreset(item)"
+          >
+            <van-image round fit="cover" :src="item.src" />
+            <span v-if="userStore.customAvatar === item.src" class="preset-check">
+              <van-icon name="success" />
+            </span>
+          </button>
+        </div>
+
+        <van-button
+          v-if="userStore.customAvatar"
+          class="reset-btn"
+          round block plain
+          @click="resetAvatar"
+        >
+          恢复默认头像
+        </van-button>
+      </div>
+    </van-popup>
   </div>
 </template>
 
@@ -185,15 +256,12 @@ const handleLogout = async () => {
     background: linear-gradient(135deg, #c9a06b 0%, #9c6b3f 100%);
     box-shadow: 0 10px 24px rgba(156, 107, 63, 0.24);
 
-    :deep(.avatar-uploader) {
-      flex: none;
-      width: auto;
-    }
-
     .avatar-wrap {
       position: relative;
+      flex: none;
       width: 72px;
       height: 72px;
+      cursor: pointer;
 
       .avatar {
         width: 72px;
@@ -278,6 +346,123 @@ const handleLogout = async () => {
       font-size: 17px;
       margin-right: 8px;
     }
+  }
+}
+
+// 更换头像面板（固定底部弹出）
+.avatar-sheet {
+  box-sizing: border-box;
+  padding: 16px 16px 20px;
+  background: #fffdf8;
+  color: #3e2c1c;
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+
+    .sheet-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #3e2c1c;
+    }
+
+    .sheet-close {
+      padding: 4px;
+      color: #9c8877;
+      font-size: 18px;
+      cursor: pointer;
+    }
+  }
+
+  .upload-trigger {
+    display: block;
+    width: 100%;
+
+    :deep(.van-uploader__input-wrapper) {
+      display: block;
+      width: 100%;
+    }
+  }
+
+  .upload-btn {
+    height: 42px;
+    border: none;
+    background: linear-gradient(135deg, #c9a06b 0%, #9c6b3f 100%);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .sheet-tip {
+    margin: 14px 0 10px;
+    font-size: 12px;
+    color: #7a6250;
+  }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    max-height: 42vh;
+    overflow-y: auto;
+    padding: 2px;
+    -webkit-overflow-scrolling: touch;
+
+    .preset-item {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 50%;
+      background: #f3e7d2;
+      overflow: hidden;
+      cursor: pointer;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+
+      &:active {
+        transform: scale(0.94);
+      }
+
+      &.active {
+        border-color: #9c6b3f;
+        box-shadow: 0 0 0 2px rgba(156, 107, 63, 0.18);
+      }
+
+      .van-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .preset-check {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #9c6b3f;
+        color: #fff;
+        font-size: 12px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+      }
+    }
+  }
+
+  .reset-btn {
+    margin-top: 14px;
+    height: 40px;
+    border-color: #e2d2bc;
+    color: #7a4e28;
+    font-size: 14px;
   }
 }
 </style>

@@ -25,3 +25,6 @@ dist-ssr
 
 # TS incremental build info
 *.tsbuildinfo
+
+# 原始壁纸素材（仅用于生成 public/avatars 下的预设头像，不随仓库提交）
+/image/
