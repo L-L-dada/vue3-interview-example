@@ -1,0 +1,89 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+import { getArticlesAPI, type Article, type ArticleListParams } from '@/apis/article'
+
+export const useArticleStore = defineStore('article', () => {
+  // 状态
+  const articleList = ref<Article[]>([])
+  const currentPage = ref(1)
+  const sorter = ref<string | null>('weight_desc')
+  const isLoading = ref(false)
+  const isFinished = ref(false)
+  const pageSize = ref(10)
+
+  // 获取文章列表
+  const getArticles = async (params?: Partial<ArticleListParams>) => {
+    isLoading.value = true
+    const requestParams = {
+      current: currentPage.value,
+      sorter: sorter.value,
+      pageSize: pageSize.value,
+      ...params
+    }
+
+    // 注意：这里不在 finally 里立即把 isLoading 置回 false。
+    // 请求失败时如果 loading 先变回 false、error 还没置 true，van-list 会误以为“还没加载完”，
+    // 在同一轮事件循环里再触发一次 @load，导致失败时重复请求同一页。
+    // 失败时由调用方在同一次同步代码里依次 error=true、isLoading=false。
+    const res = await getArticlesAPI(requestParams)
+
+    if (currentPage.value === 1) {
+      // 第一页，替换数据
+      articleList.value = res.data.rows
+    } else {
+      // 后续页，追加数据
+      articleList.value.push(...res.data.rows)
+    }
+
+    // 更新分页信息
+    currentPage.value++
+    isFinished.value = currentPage.value > res.data.pageTotal
+    isLoading.value = false
+
+    return res
+  }
+
+  // 刷新文章列表
+  const refreshArticles = async () => {
+    currentPage.value = 1
+    isFinished.value = false
+    articleList.value = []
+    await getArticles()
+  }
+
+  // 切换排序
+  const changeSorter = async (newSorter: string | null) => {
+    sorter.value = newSorter
+    await refreshArticles()
+  }
+
+  // 清空列表与分页缓存，但不改动 isLoading。
+  // 用于 401 等“请求进行中”的清理场景：若此时把 isLoading 置回 false，van-list 会误判为加载结束，
+  // 立刻再触发一次 @load，造成重复请求。
+  const clearArticles = () => {
+    articleList.value = []
+    currentPage.value = 1
+    sorter.value = 'weight_desc'
+    isFinished.value = false
+  }
+
+  // 重置状态
+  const resetState = () => {
+    clearArticles()
+    isLoading.value = false
+  }
+
+  return {
+    articleList,
+    currentPage,
+    sorter,
+    isLoading,
+    isFinished,
+    pageSize,
+    getArticles,
+    refreshArticles,
+    changeSorter,
+    clearArticles,
+    resetState
+  }
+})
