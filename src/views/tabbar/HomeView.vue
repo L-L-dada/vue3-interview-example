@@ -25,6 +25,179 @@ const keyword = ref('')
 const searchText = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
+// ===== 分类栏横向滑动（滚轮 / 鼠标拖拽惯性 / 触屏原生惯性 / 选中项居中） =====
+const catScrollRef = ref<HTMLElement | null>(null)
+let wheelRaf = 0
+let wheelTarget: number | null = null
+let inertiaRaf = 0
+let inertiaVelocity = 0
+let dragState: {
+  startX: number
+  startLeft: number
+  moved: boolean
+  lastX: number
+  lastTime: number
+} | null = null
+let suppressClick = false
+let suppressTimer: ReturnType<typeof setTimeout> | undefined
+
+const maxScrollLeft = (el: HTMLElement) => Math.max(0, el.scrollWidth - el.clientWidth)
+
+const stopWheelMotion = () => {
+  if (wheelRaf) cancelAnimationFrame(wheelRaf)
+  wheelRaf = 0
+  wheelTarget = null
+}
+
+const stopInertia = () => {
+  if (inertiaRaf) cancelAnimationFrame(inertiaRaf)
+  inertiaRaf = 0
+  inertiaVelocity = 0
+}
+
+// 把选中的分类平滑滚到中间，避免选中的标签贴在边缘看不见
+const centerActiveChip = () => {
+  const el = catScrollRef.value
+  const chip = el?.querySelector<HTMLElement>('.cat-chip.active')
+  if (!el || !chip) return
+  stopWheelMotion()
+  stopInertia()
+  const target = chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2
+  el.scrollTo({
+    left: Math.max(0, Math.min(target, maxScrollLeft(el))),
+    behavior: 'smooth',
+  })
+}
+
+// 鼠标滚轮 / 触控板：纵向滚动也转成横向滑动，带缓动
+const onCatWheel = (e: WheelEvent) => {
+  const el = catScrollRef.value
+  if (!el) return
+  const max = maxScrollLeft(el)
+  if (max <= 0) return
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  if (!delta) return
+  const current = wheelTarget ?? el.scrollLeft
+  const next = Math.max(0, Math.min(current + delta, max))
+  if (next === current) return
+  e.preventDefault()
+  stopInertia()
+  wheelTarget = next
+  if (!wheelRaf) {
+    const tick = () => {
+      const node = catScrollRef.value
+      if (!node || wheelTarget === null) {
+        wheelRaf = 0
+        return
+      }
+      const diff = wheelTarget - node.scrollLeft
+      if (Math.abs(diff) < 0.5) {
+        node.scrollLeft = wheelTarget
+        wheelTarget = null
+        wheelRaf = 0
+        return
+      }
+      node.scrollLeft += diff * 0.3
+      wheelRaf = requestAnimationFrame(tick)
+    }
+    wheelRaf = requestAnimationFrame(tick)
+  }
+}
+
+const onDocPointerMove = (e: PointerEvent) => {
+  const el = catScrollRef.value
+  if (!el || !dragState) return
+  const dx = e.clientX - dragState.startX
+  if (!dragState.moved) {
+    if (Math.abs(dx) < 4) return
+    dragState.moved = true
+    el.classList.add('dragging')
+  }
+  e.preventDefault()
+  el.scrollLeft = dragState.startLeft - dx
+  const now = performance.now()
+  const dt = now - dragState.lastTime
+  if (dt > 0) {
+    const v = (e.clientX - dragState.lastX) / dt
+    inertiaVelocity = Math.max(-3, Math.min(3, v))
+  }
+  dragState.lastX = e.clientX
+  dragState.lastTime = now
+}
+
+const finishDrag = () => {
+  const el = catScrollRef.value
+  window.removeEventListener('pointermove', onDocPointerMove)
+  window.removeEventListener('pointerup', finishDrag)
+  window.removeEventListener('pointercancel', finishDrag)
+  const state = dragState
+  dragState = null
+  if (!el || !state) return
+  el.classList.remove('dragging')
+  if (!state.moved) return
+
+  // 拖拽结束后的 click 不应切换分类
+  suppressClick = true
+  clearTimeout(suppressTimer)
+  suppressTimer = setTimeout(() => {
+    suppressClick = false
+  }, 120)
+
+  // 惯性滑动
+  const v = Math.max(-3, Math.min(3, inertiaVelocity))
+  stopInertia()
+  if (Math.abs(v) < 0.05) return
+  inertiaVelocity = v
+  const glide = () => {
+    const node = catScrollRef.value
+    if (!node || Math.abs(inertiaVelocity) < 0.02) {
+      inertiaRaf = 0
+      return
+    }
+    node.scrollLeft -= inertiaVelocity * 16
+    inertiaVelocity *= 0.94
+    if (node.scrollLeft <= 0 || node.scrollLeft >= maxScrollLeft(node)) {
+      inertiaRaf = 0
+      inertiaVelocity = 0
+      return
+    }
+    inertiaRaf = requestAnimationFrame(glide)
+  }
+  inertiaRaf = requestAnimationFrame(glide)
+}
+
+// 鼠标拖拽横滑：触屏交给浏览器原生惯性，不重复处理
+const onCatPointerDown = (e: PointerEvent) => {
+  if (e.pointerType === 'touch' || e.button !== 0) return
+  const el = catScrollRef.value
+  if (!el || maxScrollLeft(el) <= 0) return
+  stopWheelMotion()
+  stopInertia()
+  dragState = {
+    startX: e.clientX,
+    startLeft: el.scrollLeft,
+    moved: false,
+    lastX: e.clientX,
+    lastTime: performance.now(),
+  }
+  window.addEventListener('pointermove', onDocPointerMove)
+  window.addEventListener('pointerup', finishDrag)
+  window.addEventListener('pointercancel', finishDrag)
+}
+
+const onCatClickCapture = (e: MouseEvent) => {
+  if (!suppressClick) return
+  suppressClick = false
+  clearTimeout(suppressTimer)
+  e.preventDefault()
+  e.stopPropagation()
+}
+
+watch(category, async () => {
+  await nextTick()
+  centerActiveChip()
+})
+
 // 是否处于“分类 / 搜索”发现模式
 const isDiscover = computed(() => category.value !== ALL_CATEGORY || keyword.value.trim() !== '')
 
@@ -221,6 +394,12 @@ watch([category, keyword], async ([nextCategory, nextKeyword], [prevCategory, pr
 
 onBeforeUnmount(() => {
   clearTimeout(searchTimer)
+  clearTimeout(suppressTimer)
+  stopWheelMotion()
+  stopInertia()
+  window.removeEventListener('pointermove', onDocPointerMove)
+  window.removeEventListener('pointerup', finishDrag)
+  window.removeEventListener('pointercancel', finishDrag)
 })
 </script>
 
@@ -253,7 +432,13 @@ onBeforeUnmount(() => {
         @search="onSearch"
         @clear="onClear"
       />
-      <div class="cat-scroll">
+      <div
+        ref="catScrollRef"
+        class="cat-scroll"
+        @wheel="onCatWheel"
+        @pointerdown="onCatPointerDown"
+        @click.capture="onCatClickCapture"
+      >
         <button
           v-for="name in categoryTabs"
           :key="name"
@@ -399,15 +584,30 @@ onBeforeUnmount(() => {
   }
 
   .cat-scroll {
+    position: relative;
     display: flex;
     gap: 8px;
     padding: 6px 12px 8px;
     overflow-x: auto;
+    overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
+    user-select: none;
+    -webkit-user-select: none;
 
     &::-webkit-scrollbar {
       display: none;
+    }
+
+    &.dragging {
+      cursor: grabbing;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cat-scroll {
+      cursor: grab;
     }
   }
 
@@ -421,7 +621,19 @@ onBeforeUnmount(() => {
     background: #fffdf8;
     color: #8a6a4d;
     font-size: 12px;
-    transition: all 0.2s;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.2s,
+      color 0.2s,
+      border-color 0.2s,
+      box-shadow 0.2s,
+      transform 0.15s;
+
+    &:active {
+      transform: scale(0.96);
+    }
 
     &.active {
       background: linear-gradient(135deg, #b98a5a 0%, #9c6b3f 100%);
@@ -429,6 +641,14 @@ onBeforeUnmount(() => {
       color: #fff;
       font-weight: 600;
       box-shadow: 0 3px 8px rgba(156, 107, 63, 0.25);
+    }
+  }
+
+  .cat-scroll.dragging .cat-chip {
+    transition: none;
+
+    &:active {
+      transform: none;
     }
   }
 }
