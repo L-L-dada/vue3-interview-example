@@ -12,16 +12,11 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     ArticleItem: typeof import('./src/components/ArticleItem.vue')['default']
-    BackButton: typeof import('./src/components/BackButton.vue')['default']
-    BrandLogo: typeof import('./src/components/BrandLogo.vue')['default']
-    OptListView: typeof import('./src/components/OptListView.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     VanButton: typeof import('vant/es')['Button']
     VanCell: typeof import('vant/es')['Cell']
     VanCellGroup: typeof import('vant/es')['CellGroup']
-    VanCheckbox: typeof import('vant/es')['Checkbox']
-    VanEmpty: typeof import('vant/es')['Empty']
     VanField: typeof import('vant/es')['Field']
     VanForm: typeof import('vant/es')['Form']
     VanGrid: typeof import('vant/es')['Grid']
@@ -30,14 +25,7 @@ declare module 'vue' {
     VanImage: typeof import('vant/es')['Image']
     VanList: typeof import('vant/es')['List']
     VanNavBar: typeof import('vant/es')['NavBar']
-    VanPopup: typeof import('vant/es')['Popup']
-    VanSearch: typeof import('vant/es')['Search']
-    VanShareSheet: typeof import('vant/es')['ShareSheet']
-    VanSkeleton: typeof import('vant/es')['Skeleton']
-    VanSkeletonParagraph: typeof import('vant/es')['SkeletonParagraph']
-    VanSkeletonTitle: typeof import('vant/es')['SkeletonTitle']
     VanTabbar: typeof import('vant/es')['Tabbar']
     VanTabbarItem: typeof import('vant/es')['TabbarItem']
-    VanUploader: typeof import('vant/es')['Uploader']
   }
 }

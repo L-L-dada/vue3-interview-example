@@ -1,33 +1,28 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { Article } from '@/apis/article'
-import { resolveUserAvatar } from '@/utils/presetAvatars'
+import type { ArticleRowItem } from '@/apis/article'
 
-interface Props {
-  item: Article
-}
-
-const props = defineProps<Props>()
-
-// 作者头像：接口统一返回官方默认图标，这里按作者名随机分配一张固定的预设风景头像
-const authorAvatar = computed(() => resolveUserAvatar(props.item.creator, props.item.avatar))
+// 子组件定义 Props 接收数据
+defineProps<{
+  article: ArticleRowItem
+}>()
 </script>
 
 <template>
-  <van-cell class="article-item" @click="$router.push(`/article/${item.id}`)">
+  <van-cell class="article-item" @click="$router.push(`/article/${article.id}`)">
     <template #title>
       <div class="head">
-        <img :src="authorAvatar" alt="" />
+        <img :src="article.avatar" alt="" />
         <div class="con">
-          <p class="title van-ellipsis">{{ item.stem }}</p>
-          <p class="other">{{ item.creator }} | {{ item.createdAt }}</p>
+          <p class="title van-ellipsis">{{ article.stem }}</p>
+          <p class="other">{{ article.creator }} | {{ article.createdAt }}</p>
         </div>
       </div>
     </template>
 
     <template #label>
-      <div class="body van-multi-ellipsis--l2" v-html="item.content"></div>
-      <div class="foot">点赞 {{ item.likeCount }} | 浏览 {{ item.views }}</div>
+      <!-- ⚠️ 注意：这里通过 v-html 渲染富文本内容 -->
+      <div class="body van-multi-ellipsis--l2" v-html="article.content"></div>
+      <div class="foot">点赞 {{ article.likeCount }} | 浏览 {{ article.views }}</div>
     </template>
   </van-cell>
 </template>
@@ -54,13 +49,12 @@ const authorAvatar = computed(() => resolveUserAvatar(props.item.creator, props.
         line-height: 1.5;
 
         &.title {
-          width: auto;
-          max-width: 100%;
+          width: 280px;
         }
 
         &.other {
           font-size: 10px;
-          color: #9C8877;
+          color: #999;
         }
       }
     }
@@ -68,14 +62,14 @@ const authorAvatar = computed(() => resolveUserAvatar(props.item.creator, props.
 
   .body {
     font-size: 14px;
-    color: #7A6250;
+    color: #666;
     line-height: 1.6;
     margin-top: 10px;
   }
 
   .foot {
     font-size: 12px;
-    color: #9C8877;
+    color: #999;
     margin-top: 10px;
   }
 }

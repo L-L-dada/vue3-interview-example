@@ -1,14 +1,10 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import Layout from '../views/Layout.vue'
-import { getStoredToken } from '@/utils/storage'
+import { getStorageToken } from '@/utils/storage'
 
 const LoginView = () => import('../views/LoginView.vue')
 const RegisterView = () => import('../views/RegisterView.vue')
 const ArticleView = () => import('../views/ArticleView.vue')
-const ShareView = () => import('../views/ShareView.vue')
-const FeedbackView = () => import('../views/FeedbackView.vue')
-const AboutView = () => import('../views/AboutView.vue')
-const NoticeView = () => import('../views/NoticeView.vue')
 const HomeView = () => import('@/views/tabbar/HomeView.vue')
 const CollectView = () => import('@/views/tabbar/CollectView.vue')
 const LikeView = () => import('@/views/tabbar/LikeView.vue')
@@ -31,22 +27,16 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     component: LoginView,
     meta: {
-      title: '用户登录'
+      title: '登录'
     }
   },
   {
     path: '/register',
     component: RegisterView,
     meta: {
-      title: '用户注册'
+      title: '注册'
     }
   },
-  // 兼容课程 / 静态托管示例中的首页地址（如 https://xxx.atomgit.net/interview-ai/#/home）
-  {
-    path: '/home',
-    redirect: '/article'
-  },
-  // 文章列表路由
   {
     path: '/article/:id',
     component: ArticleView,
@@ -54,56 +44,17 @@ const routes: RouteRecordRaw[] = [
       title: '文章详情'
     }
   },
-  // 我的页面二级页面
-  {
-    path: '/share',
-    component: ShareView,
-    meta: {
-      title: '推荐分享'
-    }
-  },
-  {
-    path: '/feedback',
-    component: FeedbackView,
-    meta: {
-      title: '意见反馈'
-    }
-  },
-  {
-    path: '/about',
-    component: AboutView,
-    meta: {
-      title: '关于我们'
-    }
-  },
-  {
-    path: '/notice',
-    component: NoticeView,
-    meta: {
-      title: '收到的评论'
-    }
-  },
   // 使用布局的路由
   {
     path: '/',
     component: Layout,
-    redirect: '/article', // 重定向
-    meta: {
-      title: '面经'
-    },
+    redirect: '/home', // 重定向到首页
     children: [
       {
-        path: 'article',
+        path: 'home',
         component: HomeView,
         meta: {
           title: '首页'
-        }
-      },
-      {
-        path: 'like',
-        component: LikeView,
-        meta: {
-          title: '喜欢'
         }
       },
       {
@@ -111,6 +62,13 @@ const routes: RouteRecordRaw[] = [
         component: CollectView,
         meta: {
           title: '收藏'
+        }
+      },
+      {
+        path: 'like',
+        component: LikeView,
+        meta: {
+          title: '喜欢'
         }
       },
       {
@@ -132,23 +90,14 @@ const router = createRouter({
 // 白名单列表，记录无需权限访问的所有页面
 const whiteList: string[] = ['/login', '/register']
 
-// 全局前置守卫 - 新写法（Vue Router 4）
-// 全局前置守卫：
-// 1. 所有的路由一旦被匹配到，在真正渲染解析之前，都会先经过全局前置守卫
-// 2. 只有全局前置守卫放行，才能看到真正的页面
-//
-// 任何路由，被解析访问前，都会先执行这个回调
-// to: 你往哪里去，到哪去的路由信息对象
-// 返回 true 或 undefined: 允许导航
-// 返回 false: 阻止导航
-// 返回字符串路径: 重定向到该路径
+// 全局前置守卫
 router.beforeEach((to) => {
   // 设置页面标题
   if (to.meta.title) {
-    document.title = `面经 | ${to.meta.title}`
+    document.title = to.meta.title + ' | 面经'
   }
 
-  const token = getStoredToken()
+  const token = getStorageToken()
 
   // 如果有token，直接放行
   if (token) {

@@ -1,11 +1,8 @@
 export default {
   plugins: {
     'postcss-px-to-viewport': {
+      // 设计稿宽度
       viewportWidth: 375,
-      unitPrecision: 5,
-      viewportUnit: 'vw',
-      minPixelValue: 1,
-      mediaQuery: false
-    }
-  }
+    },
+  },
 }
