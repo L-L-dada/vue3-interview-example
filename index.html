@@ -201,12 +201,19 @@
           return;
         }
 
-        /* 桌面入口：默认与演示一致铺满显示，同时提供缩放按钮可把页面等比缩小。
-           缩放只改这一层容器的宽度，iframe 内的视口随之变化，vw 布局与 fixed 定位都按原生规则重算，
+        /* 桌面入口：默认按窗口宽度自动适配到接近 375 设计稿的小视口，全局等比变小；
+           右下角缩放条可继续手动调小/调大。iframe 内所有元素（输入框、卡片、文字、按钮）
+           都是 vw 布局，视口一变就一起等比变化，fixed 定位也按原生视口规则重算，
            不改动 src 下任何业务代码、路由和接口。 */
-        var SCALE_KEY = 'page_scale';
-        var scale = parseFloat(localStorage.getItem(SCALE_KEY));
-        if (!isFinite(scale) || scale <= 0) scale = 1;
+        var SCALE_KEY = 'page_scale_v2';
+        function autoScale() {
+          // 窄屏/手机保持铺满；宽屏把应用视口缩到约 420px，避免整页被放大
+          if (window.innerWidth <= 768) return 1;
+          return Math.min(1, Math.max(0.3, Math.round((420 / window.innerWidth) * 10) / 10));
+        }
+        var savedScale = parseFloat(localStorage.getItem(SCALE_KEY));
+        var manual = isFinite(savedScale) && savedScale > 0;
+        var scale = manual ? savedScale : autoScale();
         scale = Math.min(1, Math.max(0.3, scale));
 
         var shellStyle = document.createElement('style');
@@ -237,25 +244,35 @@
         bar.className = 'zoom-bar';
         bar.innerHTML =
           '<button type="button" data-act="minus" title="缩小">−</button>' +
-          '<span class="zoom-value" title="点击恢复 100%"></span>' +
+          '<span class="zoom-value" title="点击恢复适应窗口"></span>' +
           '<button type="button" data-act="plus" title="放大">+</button>';
         document.body.appendChild(bar);
         var value = bar.querySelector('.zoom-value');
 
-        function applyScale() {
+        function applyScale(persist) {
           frame.style.width = (scale * 100) + 'vw';
           value.textContent = Math.round(scale * 100) + '%';
-          try { localStorage.setItem(SCALE_KEY, String(scale)); } catch (e) {}
+          if (persist) {
+            try { localStorage.setItem(SCALE_KEY, String(scale)); } catch (e) {}
+          }
         }
-        applyScale();
+        applyScale(false);
 
         bar.addEventListener('click', function (e) {
           var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act');
           if (act === 'minus') scale = Math.max(0.3, Math.round((scale - 0.1) * 10) / 10);
           else if (act === 'plus') scale = Math.min(1, Math.round((scale + 0.1) * 10) / 10);
-          else if (e.target === value) scale = 1;
+          else if (e.target === value) { scale = autoScale(); manual = false; }
           else return;
-          applyScale();
+          manual = manual || act === 'minus' || act === 'plus';
+          applyScale(manual);
+        });
+
+        // 未手动调过的窗口，改变窗口大小时继续自动适配
+        window.addEventListener('resize', function () {
+          if (manual) return;
+          scale = autoScale();
+          applyScale(false);
         });
       })();
     </script>
