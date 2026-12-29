@@ -45,11 +45,27 @@ const fillAccount = (account: AccountOption) => {
   password.value = account.password || ''
 }
 
+// 接口规则：用户名至少 5 个字符、密码至少 6 个字符，中文、字母、数字、符号都可以
+const usernameRules = [
+  { required: true, message: '请填写用户名' },
+  {
+    validator: (val: string) => val.trim().length >= 5,
+    message: '用户名至少 5 个字符'
+  }
+]
+const passwordRules = [
+  { required: true, message: '请填写密码' },
+  {
+    validator: (val: string) => val.length >= 6,
+    message: '密码至少 6 个字符'
+  }
+]
+
 const onSubmit = async (values: LoginData) => {
   if (loading.value) return
   try {
     loading.value = true
-    await userStore.login(values)
+    await userStore.login({ username: values.username.trim(), password: values.password })
     showSuccessToast('登录成功')
     router.push('/')
   } catch (error) {
@@ -82,10 +98,7 @@ const onSubmit = async (values: LoginData) => {
           clearable
           :border="false"
           class="login-field"
-          :rules="[
-            { required: true, message: '请填写用户名' },
-            { pattern: /^\w{5,}$/, message: '用户名至少包含5个字符' },
-          ]"
+          :rules="usernameRules"
         />
         <van-field
           v-model="password"
@@ -98,10 +111,7 @@ const onSubmit = async (values: LoginData) => {
           :border="false"
           class="login-field"
           @click-right-icon="showPwd = !showPwd"
-          :rules="[
-            { required: true, message: '请填写密码' },
-            { pattern: /^\w{6,}$/, message: '密码至少包含6个字符' },
-          ]"
+          :rules="passwordRules"
         />
         <div class="submit-wrap">
           <van-button
