@@ -6,24 +6,24 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { VantResolver } from '@vant/auto-import-resolver'
 
-// https://vite.dev/config/
 export default defineConfig({
-  base: process.env.NODE_ENV === 'development' ? './' : '/vue3-interview-example/', // 配置为相对路径，便于部署到任意路径
+  base: './',
   plugins: [
     vue(),
     AutoImport({
-      resolvers: [VantResolver()],
+      resolvers: [VantResolver()]
     }),
     Components({
-      resolvers: [VantResolver()],
-    }),
+      resolvers: [VantResolver()]
+    })
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+      '@': fileURLToPath(new URL('./src', import.meta.url))
+    }
   },
   optimizeDeps: {
+    // Vant 按需引入的样式是在编译期注入的，扫描阶段看不到，提前声明避免运行时二次预构建导致页面反复重载
     include: [
       'vue',
       'vue-router',
@@ -43,9 +43,17 @@ export default defineConfig({
       'vant/es/cell/style/index',
       'vant/es/cell-group/style/index',
       'vant/es/icon/style/index',
+      'vant/es/skeleton/style/index',
+      'vant/es/skeleton-title/style/index',
+      'vant/es/skeleton-paragraph/style/index',
       'vant/es/image/style/index',
       'vant/es/grid/style/index',
       'vant/es/grid-item/style/index',
-    ],
-  },
+      'vant/es/empty/style/index',
+      'vant/es/search/style/index',
+      'vant/es/share-sheet/style/index',
+      'vant/es/popup/style/index',
+      'vant/es/uploader/style/index'
+    ]
+  }
 })

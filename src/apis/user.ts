@@ -52,3 +52,4 @@ export const getUserProfileAPI = (): Promise<UserProfileResponse> => {
 export const logoutAPI = () => {
   return request.get('/h5/user/logout')
 }
+
