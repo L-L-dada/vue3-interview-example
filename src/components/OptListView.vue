@@ -6,7 +6,7 @@ import {
   getArticlesLikeAPI,
   updateCollectAPI,
   updateLikeAPI,
-  type Article
+  type ArticleRowItem
 } from '@/apis/article'
 import { showConfirmDialog, showFailToast, showSuccessToast, showToast } from 'vant'
 import { computed, ref } from 'vue'
@@ -17,7 +17,7 @@ const props = defineProps<{
   optType: 1 | 2
 }>()
 
-const list = ref<Article[]>([])
+const list = ref<ArticleRowItem[]>([])
 const isLoading = ref(false)
 const isFinished = ref(false)
 const error = ref(false)
@@ -80,7 +80,7 @@ const toggleAll = () => {
 }
 
 // 管理模式下点击整行 = 勾选/取消勾选（捕获阶段拦截，避免触发卡片跳转详情）
-const onRowClickCapture = (item: Article, e: MouseEvent) => {
+const onRowClickCapture = (item: ArticleRowItem, e: MouseEvent) => {
   if (!managing.value) return
   e.preventDefault()
   e.stopPropagation()
@@ -144,7 +144,7 @@ const batchRemove = async () => {
 // ===== 批量分享 =====
 const shareShow = ref(false)
 
-const articleLink = (item: Article): string =>
+const articleLink = (item: ArticleRowItem): string =>
   `${window.location.origin}${window.location.pathname}#/article/${item.id}`
 
 const shareText = computed(() => {
@@ -188,7 +188,7 @@ const copyAllShareText = () => {
   copyText(shareText.value, `已复制 ${selectedItems.value.length} 篇分享文案`)
 }
 
-const copyOneLink = (item: Article) => {
+const copyOneLink = (item: ArticleRowItem) => {
   copyText(articleLink(item), '链接已复制')
 }
 </script>
@@ -230,7 +230,7 @@ const copyOneLink = (item: Article) => {
           checked-color="#9c6b3f"
           @click.stop="toggleSelect(item.id)"
         />
-        <ArticleItem class="row-article" :item="item" />
+        <ArticleItem class="row-article" :article="item" />
       </div>
     </van-list>
 

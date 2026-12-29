@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue'
 import BackButton from '@/components/BackButton.vue'
-import { getArticleDetailAPI, updateCollectAPI, updateLikeAPI, type Article } from '@/apis/article'
+import { getArticleDetailAPI, updateCollectAPI, updateLikeAPI, type ArticleRowItem } from '@/apis/article'
 import { useUserStore } from '@/stores/user'
 import { addComment, getComments, removeComment, type CommentItem } from '@/utils/comment'
 import { showConfirmDialog, showSuccessToast, showToast } from 'vant'
@@ -15,7 +15,8 @@ const route = useRoute()
 // 用户信息
 const userStore = useUserStore()
 // 文章详情
-const article = ref<Article | null>(null)
+// 文章详情
+const article = ref<ArticleRowItem>()
 // 评论列表（顶层评论 + 回复平铺存放）
 const comments = ref<CommentItem[]>([])
 // 评论输入内容
@@ -95,16 +96,8 @@ const getArticleDetail = async () => {
   try {
     // 获取面经详情API请求
     const res = await getArticleDetailAPI(route.params.id as string)
-    const data = res.data
-    // 接口实际返回：likeFlag / collectFlag 是 0 / 1，likeCount / views 是字符串，
-    // 统一转成 boolean / number，避免页面里 `likeCount += 1` 变成字符串拼接
-    article.value = {
-      ...data,
-      likeFlag: Boolean(Number(data.likeFlag)),
-      collectFlag: Boolean(Number(data.collectFlag)),
-      likeCount: Number(data.likeCount) || 0,
-      views: Number(data.views) || 0
-    }
+    // 保存文章数据
+    article.value = res.data
     // 读取该文章的本地评论
     comments.value = getComments(String(route.params.id))
     focusQueryComment()
@@ -132,41 +125,26 @@ onMounted(() => {
 // 点赞 / 取消点赞
 const toggleLike = async () => {
   if (!article.value) return
-  const target = article.value
-  const next = !target.likeFlag
-  target.likeFlag = next
-  target.likeCount += next ? 1 : -1
-  try {
-    await updateLikeAPI(target.id)
-    if (next) {
-      showSuccessToast('点赞成功')
-    } else {
-      showToast('取消点赞')
-    }
-  } catch (error) {
-    // 请求失败，回滚状态
-    target.likeFlag = !next
-    target.likeCount += next ? -1 : 1
-    console.error('点赞操作失败:', error)
+  article.value.likeFlag = article.value.likeFlag === 1 ? 0 : 1
+  await updateLikeAPI(article.value.id)
+  if (article.value.likeFlag) {
+    article.value.likeCount++
+    showSuccessToast('点赞成功')
+  } else {
+    article.value.likeCount--
+    showToast('取消点赞')
   }
 }
 
 // 收藏 / 取消收藏
 const toggleCollect = async () => {
   if (!article.value) return
-  const target = article.value
-  const next = !target.collectFlag
-  target.collectFlag = next
-  try {
-    await updateCollectAPI(target.id)
-    if (next) {
-      showSuccessToast('收藏成功')
-    } else {
-      showToast('取消收藏')
-    }
-  } catch (error) {
-    target.collectFlag = !next
-    console.error('收藏操作失败:', error)
+  article.value.collectFlag = article.value.collectFlag === 1 ? 0 : 1
+  await updateCollectAPI(article.value.id)
+  if (article.value.collectFlag === 1) {
+    showSuccessToast('收藏成功')
+  } else {
+    showToast('取消收藏')
   }
 }
 
@@ -391,22 +369,22 @@ const onDeleteComment = async (item: CommentItem) => {
         <button
           type="button"
           class="opt-btn"
-          :class="{ active: article.likeFlag }"
+          :class="{ active: article.likeFlag === 1 }"
           aria-label="点赞"
           @click="toggleLike"
         >
-          <van-icon :name="article.likeFlag ? 'like' : 'like-o'" />
+          <van-icon :name="article.likeFlag === 1 ? 'like' : 'like-o'" />
           <span class="opt-count">{{ article.likeCount }}</span>
         </button>
         <button
           type="button"
           class="opt-btn"
-          :class="{ active: article.collectFlag }"
+          :class="{ active: article.collectFlag === 1 }"
           aria-label="收藏"
           @click="toggleCollect"
         >
-          <van-icon :name="article.collectFlag ? 'star' : 'star-o'" />
-          <span class="opt-count">{{ article.collectFlag ? '已收藏' : '收藏' }}</span>
+          <van-icon :name="article.collectFlag === 1 ? 'star' : 'star-o'" />
+          <span class="opt-count">{{ article.collectFlag === 1 ? '已收藏' : '收藏' }}</span>
         </button>
       </div>
     </template>

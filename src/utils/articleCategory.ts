@@ -1,4 +1,4 @@
-import type { Article } from '@/apis/article'
+import type { ArticleRowItem } from '@/apis/article'
 
 // 面经内容分类（按标题 + 正文里的技术关键词自动归类，按顺序优先匹配）
 export const ARTICLE_CATEGORIES = ['前端框架', '基础/网络', '算法/笔试', '后端/数据库', '其他'] as const
@@ -31,7 +31,7 @@ const plainTextCache = new Map<string, string>()
 const categoryCache = new Map<string, ArticleCategory>()
 
 // 单篇文章的纯文本缓存（搜索 + 分类复用，避免每次输入都重新解析 HTML）
-export const getArticlePlainText = (article: Article): string => {
+export const getArticlePlainText = (article: ArticleRowItem): string => {
   const key = String(article.id)
   const cached = plainTextCache.get(key)
   if (cached !== undefined) return cached
@@ -41,7 +41,7 @@ export const getArticlePlainText = (article: Article): string => {
 }
 
 // 按内容给文章归类
-export const classifyArticle = (article: Article): ArticleCategory => {
+export const classifyArticle = (article: ArticleRowItem): ArticleCategory => {
   const key = String(article.id)
   const cached = categoryCache.get(key)
   if (cached) return cached

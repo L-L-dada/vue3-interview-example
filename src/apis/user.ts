@@ -1,25 +1,28 @@
 import request from '@/utils/request'
+import type { ServiceResponse } from './common'
 
-// 接口类型定义
-export interface LoginData {
-  username: string
-  password: string
-}
-
+// 注册/登录参数
 export interface RegisterData {
   username: string
   password: string
-  nickname?: string
-  email?: string
-  mobile?: string
 }
 
+// 登录接口核心数据
 export interface LoginResponse {
-  data: {
-    token: string
-  }
+  token: string
+  currentAuthority: string
+  status: string
+  type: string
 }
 
+// 登录接口返回
+export interface ServiceLoginResponse {
+  code: number
+  message: string
+  data: LoginResponse // 注意：data 嵌套 LoginResponse
+}
+
+// 用户资料
 export interface UserProfile {
   id: string
   username: string
@@ -29,22 +32,18 @@ export interface UserProfile {
   updatedAt: string
 }
 
-export interface UserProfileResponse {
-  data: UserProfile
-}
-
 // 注册接口
 export const registerAPI = (data: RegisterData) => {
   return request.post('/h5/user/register', data)
 }
 
-// 登录接口
-export const loginAPI = (data: LoginData): Promise<LoginResponse> => {
+// 用户登录接口
+export const loginAPI = (data: RegisterData): Promise<ServiceLoginResponse> => {
   return request.post('/h5/user/login', data)
 }
 
 // 获取用户信息
-export const getUserProfileAPI = (): Promise<UserProfileResponse> => {
+export const getUserProfileAPI = (): Promise<ServiceResponse<UserProfile>> => {
   return request.get('/h5/user/currentUser')
 }
 
@@ -52,4 +51,3 @@ export const getUserProfileAPI = (): Promise<UserProfileResponse> => {
 export const logoutAPI = () => {
   return request.get('/h5/user/logout')
 }
-

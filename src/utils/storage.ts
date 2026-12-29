@@ -17,24 +17,18 @@ const CUSTOM_AVATAR_PREFIX = 'interview_custom_avatar:'
  */
 const avatarOwnerKey = (owner: string): string => String(owner || '').trim()
 
-/**
- * 获取token
- */
-export const getStoredToken = (): string | null => {
-  return localStorage.getItem(TOKEN_KEY)
-}
-
-/**
- * 设置token
- */
-export const setStoredToken = (token: string): void => {
+// 存储 token
+export const setStorageToken = (token: string): void => {
   localStorage.setItem(TOKEN_KEY, token)
 }
 
-/**
- * 删除token
- */
-export const removeStoredToken = (): void => {
+// 获取 token
+export const getStorageToken = (): string | null => {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+// 移除 token
+export const removeStorageToken = (): void => {
   localStorage.removeItem(TOKEN_KEY)
 }
 

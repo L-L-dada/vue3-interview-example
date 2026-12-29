@@ -1,69 +1,56 @@
 import request from '@/utils/request'
+import type { ServiceResponse } from './common'
 
-// 接口类型定义
-export interface Article {
-  id: string // 文章ID
-  stem: string  // 文章标题
-  content: string // 文章内容
-  avatar: string  // 作者头像
-  creator: string  // 作者名称
-  createdAt: string  // 创建时间
-  likeCount: number // 点赞数
-  views: number  // 浏览数
-  likeFlag: boolean  // 是否已点赞
-  collectFlag: boolean  // 是否已收藏
+// 获取面经列表参数
+export interface ArticlesParams {
+  current?: number
+  keyWord?: string
+  pageSize?: number
+  sorter?: string
+  stem?: string
 }
 
-export interface ArticleListParams {
+// 获取面经列表返回数据
+export interface ArticlesResponse {
   current: number
-  sorter?: string | null
-  pageSize?: number
+  pageSize: number
+  pageTotal: number
+  rows: ArticleRowItem[] // 文章列表
+  total: number
 }
 
-export interface ArticleListResponse {
-  data: {
-    rows: Article[]
-    pageTotal: number
-    total: number
-  }
-}
-
-export interface ArticleDetailResponse {
-  data: Article
-}
-
-export interface OptListParams {
-  page?: number
-  pageSize?: number
-  optType?: number
-}
-
-export interface OptListResponse {
-  data: {
-    rows: Article[]
-    pageTotal: number
-    total: number
-  }
+// 文章列表项
+export interface ArticleRowItem {
+  id: string
+  avatar: string
+  collectFlag: number
+  content: string
+  createdAt: string
+  creator: string
+  likeCount: number
+  likeFlag: number
+  stem: string
+  views: number
 }
 
 // 获取面经列表
-export const getArticlesAPI = (params: ArticleListParams): Promise<ArticleListResponse> => {
+export const getArticlesAPI = (
+  params: ArticlesParams,
+): Promise<ServiceResponse<ArticlesResponse>> => {
   return request.get('/h5/interview/query', {
+    // 接口文档的 query 参数，在 axios 中，通过 params 配置项传递
     params: {
-      current: params.current,  // 当前页
-      sorter: params.sorter,  // 排序字段 =>  传"weight_desc" 获取 推荐， "不传" 获取 最新
-      pageSize: params.pageSize || 10  // 每页条数
+      current: params.current || 1, // 当前页
+      pageSize: params.pageSize || 10, // 每页条数
+      sorter: params.sorter, // 排序字段 =>  传"weight_desc" 获取 推荐， "不传" 获取 最新
     },
-    // headers: {
-    //   Authorization: `Bearer ${getToken()}`
-    // }
   })
 }
 
 // 获取单个面经详情
-export const getArticleDetailAPI = (id: string): Promise<ArticleDetailResponse> => {
+export const getArticleDetailAPI = (id: string): Promise<ServiceResponse<ArticleRowItem>> => {
   return request.get('/h5/interview/show', {
-    params: { id: id }
+    params: { id: id },
   })
 }
 
@@ -71,7 +58,7 @@ export const getArticleDetailAPI = (id: string): Promise<ArticleDetailResponse> 
 export const updateLikeAPI = (id: string) => {
   return request.post('/h5/interview/opt', {
     id: id,
-    optType: 1 // 喜欢
+    optType: 1, // 喜欢
   })
 }
 
@@ -79,28 +66,34 @@ export const updateLikeAPI = (id: string) => {
 export const updateCollectAPI = (id: string) => {
   return request.post('/h5/interview/opt', {
     id: id,
-    optType: 2 // 收藏
+    optType: 2, // 收藏
   })
 }
 
 // 获取收藏列表
-export const getArticlesCollectAPI = (params: OptListParams): Promise<OptListResponse> => {
+export const getArticlesCollectAPI = (params: {
+  page?: number
+  pageSize?: number
+}): Promise<ServiceResponse<ArticlesResponse>> => {
   return request.get('/h5/interview/opt/list', {
     params: {
-      page: params.page || 1,  // 当前页
-      pageSize: params.pageSize || 5,  // 每页条数
-      optType: 2  // 操作类型：1-点赞，2-收藏
+      page: params.page || 1, // 当前页
+      pageSize: params.pageSize || 5, // 每页条数
+      optType: 2, // 操作类型：1-点赞，2-收藏
     },
   })
 }
 
 // 获取我的喜欢
-export const getArticlesLikeAPI = (params: OptListParams): Promise<OptListResponse> => {
+export const getArticlesLikeAPI = (params: {
+  page?: number
+  pageSize?: number
+}): Promise<ServiceResponse<ArticlesResponse>> => {
   return request.get('/h5/interview/opt/list', {
     params: {
-      page: params.page, // 当前页
+      page: params.page || 1, // 当前页
       pageSize: params.pageSize || 5, // 可选
-      optType: 1 // 表示喜欢
-    }
+      optType: 1, // 表示喜欢
+    },
   })
 }

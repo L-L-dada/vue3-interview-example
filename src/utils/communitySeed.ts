@@ -3,7 +3,7 @@
 //   1) 给我生成一条评论 + 随机一位“他人”回复我 → 生成一条“收到的评论”通知
 //   2) 再随机给这些文章加 1~2 条其他用户的评论，让评论区更热闹
 // 用固定随机种子（用户 id 哈希）保证同一个用户结果稳定，刷新不会重复添加
-import type { Article } from '@/apis/article'
+import type { ArticleRowItem } from '@/apis/article'
 import { addComment, formatCommentTime, getComments } from './comment'
 import { addNotice } from './notify'
 
@@ -90,7 +90,7 @@ const markSeeded = (userId: string): void => {
 export const seedCommunity = (opts: {
   userId: string
   username: string
-  articles: Article[]
+  articles: ArticleRowItem[]
 }): number => {
   const { userId, username, articles } = opts
   if (!userId || hasSeededCommunity(userId)) return 0
@@ -101,7 +101,7 @@ export const seedCommunity = (opts: {
   const shuffled = [...pool]
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))
-    ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+    ;[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!]
   }
   const targets = shuffled.slice(0, Math.min(3, shuffled.length))
   const now = Date.now()
@@ -114,9 +114,9 @@ export const seedCommunity = (opts: {
     const existing = getComments(articleId)
     if (existing.some((c) => c.id === mineId || c.id === replyId)) return
 
-    const mock = MOCK_USERS[Math.floor(rng() * MOCK_USERS.length)]
-    const mineText = MY_QUOTES[Math.floor(rng() * MY_QUOTES.length)]
-    const replyText = REPLIES[Math.floor(rng() * REPLIES.length)]
+    const mock = MOCK_USERS[Math.floor(rng() * MOCK_USERS.length)]!
+    const mineText = MY_QUOTES[Math.floor(rng() * MY_QUOTES.length)]!
+    const replyText = REPLIES[Math.floor(rng() * REPLIES.length)]!
     const hoursAgo = 2 + Math.floor(rng() * 72)
     const mineAt = formatCommentTime(new Date(now - (hoursAgo + 1) * 3600 * 1000))
     const replyAt = formatCommentTime(new Date(now - hoursAgo * 3600 * 1000))
@@ -162,8 +162,8 @@ export const seedCommunity = (opts: {
     for (let k = 0; k < extraCount; k++) {
       const extraId = `seed_${userId}_${idx}_other_${k}`
       if (getComments(articleId).some((c) => c.id === extraId)) continue
-      const extraUser = MOCK_USERS[Math.floor(rng() * MOCK_USERS.length)]
-      const extraText = EXTRA_COMMENTS[Math.floor(rng() * EXTRA_COMMENTS.length)]
+      const extraUser = MOCK_USERS[Math.floor(rng() * MOCK_USERS.length)]!
+      const extraText = EXTRA_COMMENTS[Math.floor(rng() * EXTRA_COMMENTS.length)]!
       const extraAt = formatCommentTime(
         new Date(now - (hoursAgo + 2 + k) * 3600 * 1000)
       )

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { type LoginData } from '@/apis/user'
+import { type RegisterData } from '@/apis/user'
 import { useUserStore } from '@/stores/user'
-import { showSuccessToast } from 'vant'
+import { showLoadingToast, showSuccessToast } from 'vant'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getKnownAccounts, getStoredLastUsername } from '@/utils/storage'
@@ -61,13 +61,20 @@ const passwordRules = [
   }
 ]
 
-const onSubmit = async (values: LoginData) => {
+const onSubmit = async (values: RegisterData) => {
   if (loading.value) return
+  // 加载轻提示
+  showLoadingToast({
+    message: '登录中...', // 提示文案
+    forbidClick: true, // 是否禁止背景点击，防止用户重复登录
+  })
   try {
     loading.value = true
     await userStore.login({ username: values.username.trim(), password: values.password })
+    // 成功轻提示
     showSuccessToast('登录成功')
-    router.push('/')
+    // 登录成功后，跳转到首页
+    router.push('/home')
   } catch (error) {
     console.error('登录失败:', error)
   } finally {

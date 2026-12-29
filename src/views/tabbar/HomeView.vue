@@ -3,7 +3,7 @@ import ArticleItem from '@/components/ArticleItem.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { useArticleStore } from '@/stores/article'
 import { useUserStore } from '@/stores/user'
-import type { Article } from '@/apis/article'
+import type { ArticleRowItem } from '@/apis/article'
 import { ARTICLE_CATEGORIES, classifyArticle, getArticlePlainText } from '@/utils/articleCategory'
 import { hasSeededCommunity, seedCommunity } from '@/utils/communitySeed'
 import { getStoredLastUsername } from '@/utils/storage'
@@ -231,7 +231,7 @@ watch(category, async () => {
 const isDiscover = computed(() => category.value !== ALL_CATEGORY || keyword.value.trim() !== '')
 
 // 按分类 + 关键词过滤并排序（分类/搜索模式）
-const filteredList = computed<Article[]>(() => {
+const filteredList = computed<ArticleRowItem[]>(() => {
   if (!isDiscover.value) return []
   const terms = keyword.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const list = articleStore.allArticles.filter((item) => {
@@ -252,7 +252,7 @@ const filteredList = computed<Article[]>(() => {
 })
 
 // 当前展示的列表：浏览模式用接口分页列表，发现模式按 visibleCount 分批显示
-const displayList = computed<Article[]>(() =>
+const displayList = computed<ArticleRowItem[]>(() =>
   isDiscover.value ? filteredList.value.slice(0, visibleCount.value) : articleList.value
 )
 
@@ -348,7 +348,7 @@ const onLoad = async () => {
 }
 
 // 切换排序字段（推荐 / 最新）
-const changeSorter = async (value: string | null) => {
+const changeSorter = async (value: string | undefined) => {
   if (sorter.value === value) return
   if (isDiscover.value) {
     articleStore.sorter = value
@@ -445,7 +445,7 @@ onBeforeUnmount(() => {
       >
         推荐
       </a>
-      <a href="javascript:;" @click="changeSorter(null)" :class="{ active: sorter === null }">
+      <a href="javascript:;" @click="changeSorter(undefined)" :class="{ active: sorter === undefined }">
         最新
       </a>
       <div class="logo">
@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
       @load="onLoad"
       error-text="加载失败，点击重试"
     >
-      <ArticleItem v-for="item in displayList" :key="item.id" :item="item" />
+      <ArticleItem v-for="item in displayList" :key="item.id" :article="item" />
     </van-list>
 
     <!-- 搜索 / 分类无结果 -->

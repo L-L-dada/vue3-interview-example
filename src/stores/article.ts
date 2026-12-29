@@ -1,18 +1,18 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getArticlesAPI, type Article, type ArticleListParams } from '@/apis/article'
+import { getArticlesAPI, type ArticleRowItem, type ArticlesParams } from '@/apis/article'
 
 export const useArticleStore = defineStore('article', () => {
   // 状态
-  const articleList = ref<Article[]>([])
+  const articleList = ref<ArticleRowItem[]>([])
   const currentPage = ref(1)
-  const sorter = ref<string | null>('weight_desc')
+  const sorter = ref<string | undefined>('weight_desc')
   const isLoading = ref(false)
   const isFinished = ref(false)
   const pageSize = ref(10)
 
   // 全量面经缓存：仅在使用“分类 / 搜索”时按需加载（接口单页最多 100 条，共 6 页）
-  const allArticles = ref<Article[]>([])
+  const allArticles = ref<ArticleRowItem[]>([])
   const allLoaded = ref(false)
   const allLoading = ref(false)
   let allPromise: Promise<void> | null = null
@@ -43,7 +43,7 @@ export const useArticleStore = defineStore('article', () => {
   }
 
   // 获取文章列表
-  const getArticles = async (params?: Partial<ArticleListParams>) => {
+  const getArticles = async (params?: Partial<ArticlesParams>) => {
     isLoading.value = true
     const requestParams = {
       current: currentPage.value,
@@ -83,7 +83,7 @@ export const useArticleStore = defineStore('article', () => {
   }
 
   // 切换排序
-  const changeSorter = async (newSorter: string | null) => {
+  const changeSorter = async (newSorter: string | undefined) => {
     sorter.value = newSorter
     await refreshArticles()
   }

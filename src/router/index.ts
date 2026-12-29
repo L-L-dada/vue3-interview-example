@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import Layout from '../views/Layout.vue'
-import { getStoredToken } from '@/utils/storage'
+import { getStorageToken } from '@/utils/storage'
 
 const LoginView = () => import('../views/LoginView.vue')
 const RegisterView = () => import('../views/RegisterView.vue')
@@ -143,26 +143,24 @@ const whiteList: string[] = ['/login', '/register']
 // 返回 false: 阻止导航
 // 返回字符串路径: 重定向到该路径
 router.beforeEach((to) => {
-  // 设置页面标题
+  // 如有路由中有标题信息
   if (to.meta.title) {
+    // 设置页面标题为：标题名称 | 网站名称
     document.title = to.meta.title + ' | 面经'
   }
-
-  const token = getStoredToken()
-
-  // 如果有token，直接放行
+  // 路由鉴权
+  const token = getStorageToken()
+  // 是否有 token
   if (token) {
-    return true
+    return true // 有 token 放行跳转到 to.path
+  } else {
+    // 判断是否为白名单
+    if (whiteList.includes(to.path)) {
+      return true // 白名单也放行
+    } else {
+      return '/login' // 重定向到登录页
+    }
   }
-
-  // 没有token的情况下
-  // 访问白名单页面（无需授权的页面），允许访问
-  if (whiteList.includes(to.path)) {
-    return true
-  }
-
-  // 否则重定向到登录页面
-  return '/login'
 })
 
 export default router

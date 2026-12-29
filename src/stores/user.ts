@@ -4,9 +4,9 @@ import { loginAPI, getUserProfileAPI, logoutAPI, type UserProfile } from '@/apis
 import { useArticleStore } from '@/stores/article'
 import { resolveUserAvatar } from '@/utils/presetAvatars'
 import {
-  setStoredToken,
-  getStoredToken,
-  removeStoredToken,
+  setStorageToken,
+  getStorageToken,
+  removeStorageToken,
   setStoredUserProfile,
   getStoredUserProfile,
   removeStoredUserProfile,
@@ -36,7 +36,7 @@ const parseUserIdFromToken = (raw: string): string => {
 
 export const useUserStore = defineStore('user', () => {
   // 状态 - 初始化时从本地存储恢复数据
-  const token = ref<string>(getStoredToken() || '')
+  const token = ref<string>(getStorageToken() || '')
   const userProfile = ref<UserProfile | null>(getStoredUserProfile() as UserProfile | null)
 
   // 当前用户唯一标识：资料里的 id > token 里的 id > 用户名
@@ -69,7 +69,7 @@ export const useUserStore = defineStore('user', () => {
     try {
       const res = await loginAPI(loginData)
       token.value = res.data.token
-      setStoredToken(res.data.token)
+      setStorageToken(res.data.token)
       setStoredLastUsername(loginData.username)
       rememberAccount(loginData.username)
       // 换了账号：清掉上一个账号缓存的资料与文章列表，等页面重新拉取当前用户的资料与列表
@@ -86,7 +86,7 @@ export const useUserStore = defineStore('user', () => {
   const getUserProfile = async () => {
     try {
       const res = await getUserProfileAPI()
-      userProfile.value = res.data as unknown as UserProfile
+      userProfile.value = res.data
       // 保存用户信息到本地存储
       setStoredUserProfile(res.data)
       return res
@@ -124,24 +124,11 @@ export const useUserStore = defineStore('user', () => {
       token.value = ''
       userProfile.value = null
       customAvatar.value = ''
-      removeStoredToken()
+      removeStorageToken()
       removeStoredUserProfile()
       // 清掉文章列表缓存，避免换账号后首页仍展示上一次的列表
       useArticleStore().resetState()
     }
-  }
-
-  // 清除登录态（401 会话过期时由请求拦截器调用）。
-  // 文章列表只清数据、不动 isLoading：401 发生时首页列表请求可能还在进行中，
-  // 若把 isLoading 置回 false，van-list 会误以为可以继续加载，立刻再发一次列表请求。
-  // 清空列表同时能保证重新登录后首页不会直接展示上一次会话的缓存。
-  const clearUserProfile = () => {
-    token.value = ''
-    userProfile.value = null
-    customAvatar.value = ''
-    removeStoredToken()
-    removeStoredUserProfile()
-    useArticleStore().clearArticles()
   }
 
   return {
@@ -155,7 +142,6 @@ export const useUserStore = defineStore('user', () => {
     logout,
     getUserProfile,
     setCustomAvatar,
-    resetCustomAvatar,
-    clearUserProfile
+    resetCustomAvatar
   }
 })
