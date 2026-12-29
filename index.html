@@ -3,7 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="./favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
     <title>面经 | 面试经验分享</title>
     <meta
       name="description"
@@ -21,6 +24,21 @@
         // 嵌入模式（?embed=1 或在 iframe 内）：应用本体直接铺满显示
         var isEmbed = /[?&]embed=1/.test(location.search) || window.self !== window.top;
         if (isEmbed) {
+          /* 教案用的是 hash 路由，网址必须随页面内容变化。
+             iframe 内的路由跳转不会自动反映到顶层地址栏，这里把 hash 同步到顶层（不带 ?embed=1）。 */
+          if (window.parent !== window) {
+            var syncTopUrl = function () {
+              try {
+                window.top.history.replaceState(
+                  null,
+                  '',
+                  window.top.location.pathname + location.hash,
+                );
+              } catch (e) {}
+            };
+            window.addEventListener('hashchange', syncTopUrl);
+            syncTopUrl();
+          }
           /* 开屏动画：优先浏览器原生播放（video 直接可见、自动播放）；
              若 1s 内没有播放进度（被自动播放策略或省电策略拦住），自动切到 canvas 逐帧 seek 方案；
              两者都失败也会在 9s 兜底进入应用，不会永远卡在白屏 */
@@ -201,15 +219,15 @@
           return;
         }
 
-        /* 桌面入口：默认按窗口宽度自动适配到接近 375 设计稿的小视口，全局等比变小；
+        /* 桌面入口：默认按窗口宽度连续自适应等效视口，全局等比变小；
            右下角缩放条可继续手动调小/调大。iframe 内所有元素（输入框、卡片、文字、按钮）
            都是 vw 布局，视口一变就一起等比变化，fixed 定位也按原生视口规则重算，
            不改动 src 下任何业务代码、路由和接口。 */
         var SCALE_KEY = 'page_scale_v2';
         function autoScale() {
-          // 窄屏/手机保持铺满；宽屏把应用视口缩到约 420px，避免整页被放大
+          // 窄屏/手机保持铺满；宽屏按窗口宽度连续自适应，不写死某个比例档位
           if (window.innerWidth <= 768) return 1;
-          return Math.min(1, Math.max(0.3, Math.round((420 / window.innerWidth) * 10) / 10));
+          return Math.min(1, Math.max(0.3, 520 / window.innerWidth));
         }
         var savedScale = parseFloat(localStorage.getItem(SCALE_KEY));
         var manual = isFinite(savedScale) && savedScale > 0;
@@ -260,8 +278,8 @@
 
         bar.addEventListener('click', function (e) {
           var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act');
-          if (act === 'minus') scale = Math.max(0.3, Math.round((scale - 0.1) * 10) / 10);
-          else if (act === 'plus') scale = Math.min(1, Math.round((scale + 0.1) * 10) / 10);
+          if (act === 'minus') scale = Math.max(0.3, +(scale - 0.05).toFixed(2));
+          else if (act === 'plus') scale = Math.min(1, +(scale + 0.05).toFixed(2));
           else if (e.target === value) { scale = autoScale(); manual = false; }
           else return;
           manual = manual || act === 'minus' || act === 'plus';
@@ -273,6 +291,14 @@
           if (manual) return;
           scale = autoScale();
           applyScale(false);
+        });
+
+        // 顶层地址栏 hash 被手动改动/前进后退时，同步回应用内路由
+        window.addEventListener('hashchange', function () {
+          var inner = frame.contentWindow;
+          if (inner && inner.location.hash !== location.hash) {
+            inner.location.hash = location.hash;
+          }
         });
       })();
     </script>
