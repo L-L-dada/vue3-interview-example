@@ -6,8 +6,15 @@ import AutoImport from 'unplugin-auto-import/vite'
 import Components from 'unplugin-vue-components/vite'
 import { VantResolver } from '@vant/auto-import-resolver'
 
+// 换地方/换网络时只改这一行：开发服务器使用的局域网 IP，启动后只显示这个访问地址
+const DEV_HOST = '192.168.163.122'
+
 export default defineConfig({
   base: './',
+  server: {
+    host: DEV_HOST,
+    port: 5173,
+  },
   plugins: [
     vue(),
     AutoImport({
