@@ -17,7 +17,7 @@ const features = [
   <div class="subpage about-view">
     <van-nav-bar title="关于我们" fixed>
       <template #right>
-        <BrandLogo />
+        <BrandLogo back />
       </template>
     </van-nav-bar>
 

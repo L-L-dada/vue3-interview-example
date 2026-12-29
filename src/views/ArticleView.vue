@@ -242,7 +242,7 @@ const onDeleteComment = async (item: CommentItem) => {
     <!-- 顶部导航栏 -->
     <van-nav-bar title="面经详情" fixed>
       <template #right>
-        <BrandLogo />
+        <BrandLogo back />
       </template>
     </van-nav-bar>
     <!-- 文章详情头部 -->

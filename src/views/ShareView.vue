@@ -86,7 +86,7 @@ const onSelect = async (option: ShareOption) => {
   <div class="subpage share-view">
     <van-nav-bar title="推荐分享" fixed>
       <template #right>
-        <BrandLogo />
+        <BrandLogo back />
       </template>
     </van-nav-bar>
 

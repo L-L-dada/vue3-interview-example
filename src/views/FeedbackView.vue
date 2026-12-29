@@ -87,7 +87,7 @@ const onSubmit = async () => {
   <div class="subpage feedback-view">
     <van-nav-bar title="意见反馈" fixed>
       <template #right>
-        <BrandLogo />
+        <BrandLogo back />
       </template>
     </van-nav-bar>
 

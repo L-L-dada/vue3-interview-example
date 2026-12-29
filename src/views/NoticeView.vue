@@ -45,7 +45,7 @@ const readAll = () => {
   <div class="notice-view">
     <van-nav-bar fixed title="收到的评论">
       <template #right>
-        <BrandLogo />
+        <BrandLogo back />
       </template>
     </van-nav-bar>
 
