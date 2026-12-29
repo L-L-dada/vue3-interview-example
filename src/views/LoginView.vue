@@ -9,9 +9,9 @@ import { getStoredLastUsername } from '@/utils/storage'
 const router = useRouter()
 const userStore = useUserStore()
 
-// 每次进入都需重新登录：预填上一次登录的账号，只需确认密码即可
-const username = ref(getStoredLastUsername() || 'sujiehao')
-const password = ref('123456')
+// 每次进入都需重新登录：预填上一次登录的账号（不预填密码，也不再用公共测试账号）
+const username = ref(getStoredLastUsername() || '')
+const password = ref('')
 const showPwd = ref(false)
 const loading = ref(false)
 
@@ -94,6 +94,7 @@ const onSubmit = async (values: LoginData) => {
     </div>
 
     <p class="tips">为确认是本人操作，每次进入都需要重新登录</p>
+    <p class="tips tips-warn">请使用自己注册的账号登录：公共测试账号多人共用，会在别处登录时被挤下线</p>
     <p class="tips">登录即代表同意《用户协议》与《隐私政策》</p>
   </div>
 </template>
@@ -242,9 +243,14 @@ const onSubmit = async (values: LoginData) => {
 }
 
 .tips {
-  margin: 20px 0 0;
+  margin: 20px 16px 0;
   font-size: 11px;
   color: #c0b09e;
   text-align: center;
+
+  &.tips-warn {
+    margin-top: 8px;
+    color: #b98a5a;
+  }
 }
 </style>
