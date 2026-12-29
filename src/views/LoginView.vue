@@ -2,9 +2,9 @@
 import { type LoginData } from '@/apis/user'
 import { useUserStore } from '@/stores/user'
 import { showSuccessToast } from 'vant'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getStoredLastUsername } from '@/utils/storage'
+import { getKnownAccounts, getStoredLastUsername } from '@/utils/storage'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -14,6 +14,36 @@ const username = ref(getStoredLastUsername() || '')
 const password = ref('')
 const showPwd = ref(false)
 const loading = ref(false)
+
+interface AccountOption {
+  username: string
+  /** 公共演示账号：点一下同时填入演示密码 */
+  password?: string
+  tag: string
+}
+
+// 课程公共演示账号（可能被其他人登录挤下线，仅作示例）
+const DEMO_ACCOUNTS: AccountOption[] = [
+  { username: 'sujiehao', password: '123456', tag: '公共演示' },
+  { username: 'zhousg', password: '123456', tag: '公共演示' }
+]
+
+// 已有账号 = 公共演示账号 + 本机登录/注册成功过的账号（最近登录在前）
+const knownAccounts = computed<AccountOption[]>(() => {
+  const list: AccountOption[] = [...DEMO_ACCOUNTS]
+  getKnownAccounts().forEach((name) => {
+    if (!list.some((item) => item.username === name)) {
+      list.push({ username: name, tag: '本机账号' })
+    }
+  })
+  return list
+})
+
+// 点击已有账号：填入用户名；公共演示账号顺带填入演示密码
+const fillAccount = (account: AccountOption) => {
+  username.value = account.username
+  password.value = account.password || ''
+}
 
 const onSubmit = async (values: LoginData) => {
   if (loading.value) return
@@ -90,6 +120,27 @@ const onSubmit = async (values: LoginData) => {
       <div class="card-foot">
         <span>还没有账号？</span>
         <router-link class="link" to="/register">立即注册</router-link>
+      </div>
+    </div>
+
+    <!-- 已有账号列表：点击填入账号，方便快速登录 -->
+    <div v-if="knownAccounts.length" class="account-box">
+      <div class="account-head">
+        <span class="account-title">已有账号</span>
+        <span class="account-tip">点击账号自动填入</span>
+      </div>
+      <div class="account-list">
+        <button
+          v-for="acc in knownAccounts"
+          :key="acc.username"
+          type="button"
+          class="account-chip"
+          :class="{ active: username === acc.username }"
+          @click="fillAccount(acc)"
+        >
+          <span class="acc-name">{{ acc.username }}</span>
+          <span class="acc-tag" :class="{ demo: acc.password }">{{ acc.tag }}</span>
+        </button>
       </div>
     </div>
 
@@ -251,6 +302,90 @@ const onSubmit = async (values: LoginData) => {
   &.tips-warn {
     margin-top: 8px;
     color: #b98a5a;
+  }
+}
+
+.account-box {
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.82);
+  box-shadow: 0 4px 14px rgba(156, 107, 63, 0.08);
+
+  .account-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 8px;
+
+    .account-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4a3524;
+    }
+
+    .account-tip {
+      font-size: 10px;
+      color: #b3a28f;
+    }
+  }
+
+  .account-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .account-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border: 1px solid rgba(156, 107, 63, 0.22);
+    border-radius: 15px;
+    background: #fffdf8;
+    font-family: inherit;
+    font-size: 12px;
+    color: #6b5240;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.2s;
+
+    .acc-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .acc-tag {
+      flex: none;
+      padding: 1px 5px;
+      border-radius: 8px;
+      background: #f3e7d2;
+      color: #9c6b3f;
+      font-size: 9px;
+      line-height: 1.4;
+
+      &.demo {
+        background: #fbe9d2;
+        color: #b0763a;
+      }
+    }
+
+    &.active {
+      border-color: #9c6b3f;
+      background: #fdf3e3;
+
+      .acc-tag {
+        background: #9c6b3f;
+        color: #fff;
+      }
+    }
   }
 }
 </style>

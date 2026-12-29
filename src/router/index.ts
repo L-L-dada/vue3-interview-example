@@ -8,6 +8,7 @@ const ArticleView = () => import('../views/ArticleView.vue')
 const ShareView = () => import('../views/ShareView.vue')
 const FeedbackView = () => import('../views/FeedbackView.vue')
 const AboutView = () => import('../views/AboutView.vue')
+const NoticeView = () => import('../views/NoticeView.vue')
 const HomeView = () => import('@/views/tabbar/HomeView.vue')
 const CollectView = () => import('@/views/tabbar/CollectView.vue')
 const LikeView = () => import('@/views/tabbar/LikeView.vue')
@@ -73,6 +74,13 @@ const routes: RouteRecordRaw[] = [
     component: AboutView,
     meta: {
       title: '关于我们'
+    }
+  },
+  {
+    path: '/notice',
+    component: NoticeView,
+    meta: {
+      title: '收到的评论'
     }
   },
   // 使用布局的路由

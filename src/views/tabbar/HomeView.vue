@@ -2,8 +2,11 @@
 import ArticleItem from '@/components/ArticleItem.vue'
 import BrandLogo from '@/components/BrandLogo.vue'
 import { useArticleStore } from '@/stores/article'
+import { useUserStore } from '@/stores/user'
 import type { Article } from '@/apis/article'
 import { ARTICLE_CATEGORIES, classifyArticle, getArticlePlainText } from '@/utils/articleCategory'
+import { hasSeededCommunity, seedCommunity } from '@/utils/communitySeed'
+import { getStoredLastUsername } from '@/utils/storage'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -12,7 +15,32 @@ const ALL_CATEGORY = '全部'
 const categoryTabs = [ALL_CATEGORY, ...ARTICLE_CATEGORIES]
 
 const articleStore = useArticleStore()
+const userStore = useUserStore()
 const { articleList, sorter } = storeToRefs(articleStore)
+
+// 首次进入首页后，为当前用户随机生成几条“他人回复我的评论”的演示数据（每个用户只生成一次）
+let seedingCommunity = false
+const seedCommunityIfNeeded = async () => {
+  if (seedingCommunity) return
+  const userId = userStore.userId
+  if (!userId || hasSeededCommunity(userId)) return
+  seedingCommunity = true
+  try {
+    if (!userStore.userProfile) {
+      await userStore.getUserProfile().catch(() => {})
+    }
+    const username =
+      userStore.userProfile?.name ||
+      userStore.userProfile?.username ||
+      getStoredLastUsername() ||
+      '我'
+    seedCommunity({ userId, username, articles: articleStore.articleList })
+  } catch (error) {
+    console.error('生成演示互动数据失败:', error)
+  } finally {
+    seedingCommunity = false
+  }
+}
 
 // 列表加载状态（浏览模式走接口分页，分类/搜索模式走本地全量数据）
 const loading = ref(false)
@@ -269,6 +297,7 @@ const loadFirstPage = async () => {
   loading.value = true
   try {
     await articleStore.refreshArticles()
+    void seedCommunityIfNeeded()
   } catch (err) {
     console.error('获取面经列表失败:', err)
     articleStore.isLoading = false
@@ -305,6 +334,7 @@ const onLoad = async () => {
   try {
     error.value = false
     await articleStore.getArticles()
+    void seedCommunityIfNeeded()
     await nextTick()
     loading.value = false
   } catch (err) {

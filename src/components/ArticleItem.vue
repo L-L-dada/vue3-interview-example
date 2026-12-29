@@ -54,7 +54,8 @@ const authorAvatar = computed(() => resolveUserAvatar(props.item.creator, props.
         line-height: 1.5;
 
         &.title {
-          width: 280px;
+          width: auto;
+          max-width: 100%;
         }
 
         &.other {

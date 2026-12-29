@@ -3,6 +3,7 @@ import { registerAPI, type RegisterData } from '@/apis/user'
 import { showLoadingToast, showSuccessToast } from 'vant'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { rememberAccount, setStoredLastUsername } from '@/utils/storage'
 
 const router = useRouter()
 const username = ref('')
@@ -19,6 +20,9 @@ const onSubmit = async (values: RegisterData) => {
     await registerAPI(values)
     // 注册成功
     showSuccessToast('注册成功')
+    // 记住刚注册的账号，回到登录页可直接点选/预填
+    setStoredLastUsername(values.username)
+    rememberAccount(values.username)
     // 跳转到登录页
     router.push('/login')
   } catch (error) {

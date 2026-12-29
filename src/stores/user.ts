@@ -13,7 +13,8 @@ import {
   getStoredCustomAvatar,
   setStoredCustomAvatar,
   removeStoredCustomAvatar,
-  setStoredLastUsername
+  setStoredLastUsername,
+  rememberAccount
 } from '@/utils/storage'
 
 // 默认头像：按用户名从预设风景头像里固定分配一张（未自定义头像时展示）
@@ -70,6 +71,7 @@ export const useUserStore = defineStore('user', () => {
       token.value = res.data.token
       setStoredToken(res.data.token)
       setStoredLastUsername(loginData.username)
+      rememberAccount(loginData.username)
       // 换了账号：清掉上一个账号缓存的资料与文章列表，等页面重新拉取当前用户的资料与列表
       userProfile.value = null
       removeStoredUserProfile()

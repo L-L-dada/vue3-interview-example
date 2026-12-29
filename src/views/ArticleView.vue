@@ -4,9 +4,9 @@ import { getArticleDetailAPI, updateCollectAPI, updateLikeAPI, type Article } fr
 import { useUserStore } from '@/stores/user'
 import { addComment, getComments, removeComment, type CommentItem } from '@/utils/comment'
 import { showConfirmDialog, showSuccessToast, showToast } from 'vant'
-import { getStoredCustomAvatar } from '@/utils/storage'
+import { getStoredCustomAvatar, getStoredLastUsername } from '@/utils/storage'
 import { resolveUserAvatar } from '@/utils/presetAvatars'
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 
 // 获取路由
@@ -15,19 +15,78 @@ const route = useRoute()
 const userStore = useUserStore()
 // 文章详情
 const article = ref<Article | null>(null)
-// 评论列表
+// 评论列表（顶层评论 + 回复平铺存放）
 const comments = ref<CommentItem[]>([])
 // 评论输入内容
 const commentText = ref('')
 const submitting = ref(false)
+// 正在回复的目标评论
+const replyTarget = ref<{ rootId: string; username: string } | null>(null)
+// 从“收到的评论”跳转过来时，需要高亮定位的评论/回复 id
+const focusId = ref('')
+let highlightTimer: ReturnType<typeof setTimeout> | undefined
 
 // 当前用户 ID（优先资料里的 id，其次 JWT 里的 id，保证切换账号后仍能对应到各自的数据）
 const currentUserId = computed(() => userStore.userId || 'local-user')
+
+// 当前用户昵称：自己评论/回复时显示
+const myName = computed(
+  () =>
+    userStore.userProfile?.name ||
+    userStore.userProfile?.username ||
+    getStoredLastUsername() ||
+    '我'
+)
+
+// 评论输入框提示语
+const editorPlaceholder = computed(() =>
+  replyTarget.value ? `回复 @${replyTarget.value.username}：` : '说说你的看法…'
+)
+
+// 顶部评论列表：每条顶层评论带上它的回复（回复按时间从早到晚排列）
+interface CommentThread {
+  root: CommentItem
+  replies: CommentItem[]
+}
+
+const commentThreads = computed<CommentThread[]>(() => {
+  const roots = comments.value.filter((item) => !item.parentId)
+  const replyMap = new Map<string, CommentItem[]>()
+  comments.value.forEach((item) => {
+    if (!item.parentId) return
+    const list = replyMap.get(item.parentId) || []
+    list.push(item)
+    replyMap.set(item.parentId, list)
+  })
+  return roots.map((root) => {
+    const replies = [...(replyMap.get(root.id) || [])]
+      .reverse()
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    return { root, replies }
+  })
+})
 
 // 评论头像：自己用当前头像；其它用户优先读他们各自保存的自定义头像
 const commentAvatar = (item: CommentItem): string => {
   if (item.userId === currentUserId.value) return userStore.effectiveAvatar
   return getStoredCustomAvatar(item.userId) || resolveUserAvatar(item.username, item.avatar)
+}
+
+// 定位并高亮从通知点进来的那条回复
+const focusQueryComment = () => {
+  const target = String(route.query.comment || '')
+  if (!target) return
+  setTimeout(async () => {
+    await nextTick()
+    const el = document.getElementById(`comment-${target}`)
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    focusId.value = target
+    clearTimeout(highlightTimer)
+    highlightTimer = setTimeout(() => {
+      focusId.value = ''
+    }, 2800)
+  }, 350)
 }
 
 // 获取面经详情
@@ -47,6 +106,7 @@ const getArticleDetail = async () => {
     }
     // 读取该文章的本地评论
     comments.value = getComments(String(route.params.id))
+    focusQueryComment()
   } catch (error) {
     console.error('获取文章详情失败:', error)
   }
@@ -109,42 +169,66 @@ const toggleCollect = async () => {
   }
 }
 
-// 发布评论
+// 发布评论 / 回复
 const submitComment = () => {
   const content = commentText.value.trim()
   if (!content) {
-    showToast('请输入评论内容')
+    showToast(replyTarget.value ? '请输入回复内容' : '请输入评论内容')
     return
   }
   if (submitting.value) return
   submitting.value = true
   try {
-    const profile = userStore.userProfile
+    const isReply = !!replyTarget.value
     const item = addComment(String(route.params.id), {
       userId: currentUserId.value,
-      username: profile?.name || profile?.username || '我',
+      username: myName.value,
       avatar: userStore.effectiveAvatar,
-      content
+      content,
+      ...(isReply
+        ? { parentId: replyTarget.value!.rootId, replyToName: replyTarget.value!.username }
+        : {})
     })
     comments.value = [item, ...comments.value]
     commentText.value = ''
-    showSuccessToast('评论成功')
+    const repliedName = replyTarget.value?.username
+    replyTarget.value = null
+    showSuccessToast(isReply ? `已回复 @${repliedName}` : '评论成功')
   } finally {
     submitting.value = false
   }
 }
 
-// 删除自己的评论
+// 点击某条评论/回复的“回复”：把它设为回复目标（回复的回复也归到同一条顶层评论下）
+const startReply = (item: CommentItem) => {
+  replyTarget.value = {
+    rootId: item.parentId || item.id,
+    username: item.username
+  }
+  const input = document.querySelector<HTMLTextAreaElement>('.comment-input textarea')
+  input?.focus()
+}
+
+const cancelReply = () => {
+  replyTarget.value = null
+}
+
+// 删除自己的评论（顶层评论删除时，其下回复一并删除）
 const onDeleteComment = async (item: CommentItem) => {
   try {
     await showConfirmDialog({
-      title: '删除评论',
-      message: '确定删除这条评论吗？',
+      title: item.parentId ? '删除回复' : '删除评论',
+      message: item.parentId ? '确定删除这条回复吗？' : '确定删除这条评论吗？删除后其下的回复也会一并删除',
       confirmButtonText: '删除',
       cancelButtonText: '取消'
     })
     if (removeComment(String(route.params.id), item.id, currentUserId.value)) {
-      comments.value = comments.value.filter((c) => c.id !== item.id)
+      comments.value = comments.value.filter(
+        (c) => c.id !== item.id && !(!item.parentId && c.parentId === item.id)
+      )
+      if (replyTarget.value && replyTarget.value.rootId === item.id) {
+        replyTarget.value = null
+      }
       showToast('已删除')
     }
   } catch (error) {
@@ -200,6 +284,11 @@ const onDeleteComment = async (item: CommentItem) => {
           <span class="count">{{ comments.length }}</span>
         </div>
 
+        <div v-if="replyTarget" class="reply-bar">
+          <span class="reply-text">正在回复 <b>@{{ replyTarget.username }}</b></span>
+          <span class="reply-cancel" @click="cancelReply">取消回复</span>
+        </div>
+
         <div class="comment-editor">
           <img class="my-avatar" :src="userStore.effectiveAvatar" alt="" />
           <van-field
@@ -210,7 +299,7 @@ const onDeleteComment = async (item: CommentItem) => {
             autosize
             maxlength="300"
             show-word-limit
-            placeholder="说说你的看法…"
+            :placeholder="editorPlaceholder"
           />
         </div>
         <div class="comment-submit">
@@ -221,26 +310,72 @@ const onDeleteComment = async (item: CommentItem) => {
             :loading="submitting"
             @click="submitComment"
           >
-            发布评论
+            {{ replyTarget ? '发布回复' : '发布评论' }}
           </van-button>
         </div>
 
         <div v-if="comments.length" class="comment-list">
-          <div v-for="item in comments" :key="item.id" class="comment-item">
-            <img class="c-avatar" :src="commentAvatar(item)" alt="" />
-            <div class="c-main">
-              <div class="c-head">
-                <span class="c-name">{{ item.username }}</span>
-                <span class="c-time">{{ item.createdAt }}</span>
+          <div
+            v-for="thread in commentThreads"
+            :key="thread.root.id"
+            class="comment-block"
+          >
+            <div
+              :id="`comment-${thread.root.id}`"
+              class="comment-item"
+              :class="{ highlight: focusId === thread.root.id }"
+            >
+              <img class="c-avatar" :src="commentAvatar(thread.root)" alt="" />
+              <div class="c-main">
+                <div class="c-head">
+                  <span class="c-name">{{ thread.root.username }}</span>
+                  <span class="c-time">{{ thread.root.createdAt }}</span>
+                </div>
+                <p class="c-content">{{ thread.root.content }}</p>
+                <div class="c-actions">
+                  <span class="c-act" @click="startReply(thread.root)">回复</span>
+                  <span
+                    v-if="thread.root.userId === currentUserId"
+                    class="c-act c-del"
+                    @click="onDeleteComment(thread.root)"
+                  >
+                    删除
+                  </span>
+                </div>
               </div>
-              <p class="c-content">{{ item.content }}</p>
-              <span
-                v-if="item.userId === currentUserId"
-                class="c-del"
-                @click="onDeleteComment(item)"
+            </div>
+
+            <!-- 楼中楼回复 -->
+            <div v-if="thread.replies.length" class="reply-list">
+              <div
+                v-for="reply in thread.replies"
+                :key="reply.id"
+                :id="`comment-${reply.id}`"
+                class="reply-item"
+                :class="{ highlight: focusId === reply.id }"
               >
-                删除
-              </span>
+                <img class="r-avatar" :src="commentAvatar(reply)" alt="" />
+                <div class="r-main">
+                  <div class="c-head">
+                    <span class="c-name">{{ reply.username }}</span>
+                    <span class="c-time">{{ reply.createdAt }}</span>
+                  </div>
+                  <p class="c-content">
+                    <span class="c-to">回复 @{{ reply.replyToName || thread.root.username }}</span>
+                    {{ reply.content }}
+                  </p>
+                  <div class="c-actions">
+                    <span class="c-act" @click="startReply(reply)">回复</span>
+                    <span
+                      v-if="reply.userId === currentUserId"
+                      class="c-act c-del"
+                      @click="onDeleteComment(reply)"
+                    >
+                      删除
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -384,6 +519,29 @@ const onDeleteComment = async (item: CommentItem) => {
     }
   }
 
+  .reply-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #fbf1e1;
+    font-size: 12px;
+    color: #8a6a4d;
+
+    b {
+      color: #9c6b3f;
+    }
+
+    .reply-cancel {
+      flex: none;
+      margin-left: 10px;
+      color: #b98a5a;
+      cursor: pointer;
+    }
+  }
+
   .comment-editor {
     display: flex;
     align-items: flex-start;
@@ -426,8 +584,7 @@ const onDeleteComment = async (item: CommentItem) => {
     margin-top: 14px;
   }
 
-  .comment-item {
-    display: flex;
+  .comment-block {
     padding: 13px 0;
     border-bottom: 1px solid #fbf6ea;
 
@@ -435,6 +592,12 @@ const onDeleteComment = async (item: CommentItem) => {
       border-bottom: none;
       padding-bottom: 0;
     }
+  }
+
+  .comment-item {
+    display: flex;
+    margin: -4px -6px;
+    padding: 4px 6px;
 
     .c-avatar {
       flex: none;
@@ -448,45 +611,113 @@ const onDeleteComment = async (item: CommentItem) => {
       flex: 1;
       min-width: 0;
       padding-left: 10px;
+    }
+  }
 
-      .c-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+  .c-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
 
-        .c-name {
-          font-size: 13px;
-          font-weight: 600;
-          color: #4A3524;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
+    .c-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #4A3524;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-        .c-time {
-          flex: none;
-          font-size: 11px;
-          color: #b3a28f;
-        }
+    .c-time {
+      flex: none;
+      font-size: 11px;
+      color: #b3a28f;
+    }
+  }
+
+  .c-content {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #6B5240;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .c-to {
+    margin-right: 2px;
+    color: #9c6b3f;
+    font-weight: 600;
+  }
+
+  .c-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 6px;
+
+    .c-act {
+      font-size: 11px;
+      color: #9c6b3f;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+
+      &:active {
+        opacity: 0.6;
+      }
+    }
+  }
+
+  .reply-list {
+    margin: 8px 0 0 44px;
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: #fbf6ea;
+  }
+
+  .reply-item {
+    display: flex;
+    padding: 9px 0;
+    border-bottom: 1px solid #f3e7d2;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    .r-avatar {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    .r-main {
+      flex: 1;
+      min-width: 0;
+      padding-left: 8px;
+
+      .c-head .c-name {
+        font-size: 12px;
       }
 
       .c-content {
-        margin: 6px 0 0;
-        font-size: 13px;
-        line-height: 1.65;
-        color: #6B5240;
-        white-space: pre-wrap;
-        word-break: break-word;
+        margin-top: 3px;
+        font-size: 12px;
+        color: #5c4735;
       }
+    }
+  }
 
-      .c-del {
-        display: inline-block;
-        margin-top: 6px;
-        font-size: 11px;
-        color: #9c6b3f;
-        cursor: pointer;
-      }
+  .comment-item,
+  .reply-item {
+    border-radius: 8px;
+    transition: background 0.4s ease, box-shadow 0.4s ease;
+
+    &.highlight {
+      background: #fdeed5;
+      box-shadow: 0 0 0 3px rgba(185, 138, 90, 0.28);
     }
   }
 }

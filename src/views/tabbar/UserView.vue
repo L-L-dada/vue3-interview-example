@@ -11,6 +11,7 @@ import {
 } from 'vant'
 import { useRouter } from 'vue-router'
 import { PRESET_AVATARS, type PresetAvatar } from '@/utils/presetAvatars'
+import { unreadNoticeCount } from '@/utils/notify'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -18,13 +19,20 @@ const userStore = useUserStore()
 // 头像选择面板（预设风景头像 + 本地上传）
 const avatarSheetShow = ref(false)
 
+// 未读的“收到的评论”数量
+const unreadNotices = ref(0)
+const refreshUnread = () => {
+  unreadNotices.value = unreadNoticeCount(userStore.userId)
+}
+
 const openAvatarSheet = () => {
   avatarSheetShow.value = true
 }
 
 onMounted(() => {
+  refreshUnread()
   // 失败（如 token 过期）由响应拦截器统一提示并跳登录页，这里捕获避免未处理的 Promise 拒绝
-  userStore.getUserProfile().catch(() => {})
+  userStore.getUserProfile().then(refreshUnread).catch(() => {})
 })
 
 // 把 File 读成 dataURL
@@ -178,6 +186,13 @@ const handleLogout = async () => {
 
     <!-- 功能列表 -->
     <van-cell-group inset class="menu-list">
+      <van-cell
+        title="收到的评论"
+        icon="chat-o"
+        is-link
+        to="/notice"
+        :value="unreadNotices ? `${unreadNotices} 条新回复` : '暂无新回复'"
+      />
       <van-cell title="推荐分享" icon="share-o" is-link to="/share" />
       <van-cell title="意见反馈" icon="edit" is-link to="/feedback" />
       <van-cell title="关于我们" icon="info-o" is-link to="/about" />
