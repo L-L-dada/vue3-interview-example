@@ -18,8 +18,9 @@
     <div id="app"></div>
     <script>
       (function () {
-        // 统一按应用本体渲染：任何入口都直接铺满显示，不再套桌面手机外壳
-        if (true) {
+        // 嵌入模式（?embed=1 或在 iframe 内）：应用本体直接铺满显示
+        var isEmbed = /[?&]embed=1/.test(location.search) || window.self !== window.top;
+        if (isEmbed) {
           /* 开屏动画：优先浏览器原生播放（video 直接可见、自动播放）；
              若 1s 内没有播放进度（被自动播放策略或省电策略拦住），自动切到 canvas 逐帧 seek 方案；
              两者都失败也会在 9s 兜底进入应用，不会永远卡在白屏 */
@@ -199,6 +200,63 @@
           setTimeout(finish, 11500);
           return;
         }
+
+        /* 桌面入口：默认与演示一致铺满显示，同时提供缩放按钮可把页面等比缩小。
+           缩放只改这一层容器的宽度，iframe 内的视口随之变化，vw 布局与 fixed 定位都按原生规则重算，
+           不改动 src 下任何业务代码、路由和接口。 */
+        var SCALE_KEY = 'page_scale';
+        var scale = parseFloat(localStorage.getItem(SCALE_KEY));
+        if (!isFinite(scale) || scale <= 0) scale = 1;
+        scale = Math.min(1, Math.max(0.3, scale));
+
+        var shellStyle = document.createElement('style');
+        shellStyle.textContent =
+          'html,body{height:100%;margin:0;background:#F1E7D5;overflow:hidden}' +
+          'body{display:flex;justify-content:center}' +
+          '#app{display:none}' +
+          '.app-frame{display:block;flex:none;border:0;height:100%;background:#FFFDF8;' +
+          'box-shadow:0 0 40px rgba(74,53,36,.08)}' +
+          '.zoom-bar{position:fixed;right:16px;bottom:16px;z-index:99998;display:flex;align-items:center;gap:4px;' +
+          'padding:5px;border-radius:999px;background:rgba(74,53,36,.86);color:#FFFDF8;' +
+          'font:12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;user-select:none;' +
+          'box-shadow:0 6px 20px rgba(74,53,36,.2)}' +
+          '.zoom-bar button{width:26px;height:26px;border:0;border-radius:50%;background:transparent;' +
+          'color:inherit;font-size:16px;line-height:1;cursor:pointer}' +
+          '.zoom-bar button:hover{background:rgba(255,255,255,.18)}' +
+          '.zoom-bar .zoom-value{min-width:44px;text-align:center;cursor:pointer;font-variant-numeric:tabular-nums}' +
+          '@media(max-width:768px){.zoom-bar{display:none}}';
+        document.head.appendChild(shellStyle);
+
+        var frame = document.createElement('iframe');
+        frame.className = 'app-frame';
+        frame.title = '面经 H5';
+        frame.src = location.pathname + '?embed=1' + location.hash;
+        document.body.appendChild(frame);
+
+        var bar = document.createElement('div');
+        bar.className = 'zoom-bar';
+        bar.innerHTML =
+          '<button type="button" data-act="minus" title="缩小">−</button>' +
+          '<span class="zoom-value" title="点击恢复 100%"></span>' +
+          '<button type="button" data-act="plus" title="放大">+</button>';
+        document.body.appendChild(bar);
+        var value = bar.querySelector('.zoom-value');
+
+        function applyScale() {
+          frame.style.width = (scale * 100) + 'vw';
+          value.textContent = Math.round(scale * 100) + '%';
+          try { localStorage.setItem(SCALE_KEY, String(scale)); } catch (e) {}
+        }
+        applyScale();
+
+        bar.addEventListener('click', function (e) {
+          var act = e.target && e.target.getAttribute && e.target.getAttribute('data-act');
+          if (act === 'minus') scale = Math.max(0.3, Math.round((scale - 0.1) * 10) / 10);
+          else if (act === 'plus') scale = Math.min(1, Math.round((scale + 0.1) * 10) / 10);
+          else if (e.target === value) scale = 1;
+          else return;
+          applyScale();
+        });
       })();
     </script>
     <script type="module" src="/src/main.ts"></script>
