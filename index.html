@@ -18,8 +18,8 @@
     <div id="app"></div>
     <script>
       (function () {
-        var isEmbed = /[?&]embed=1/.test(location.search) || window.self !== window.top;
-        if (isEmbed || window.innerWidth <= 768) {
+        // 统一按应用本体渲染：任何入口都直接铺满显示，不再套桌面手机外壳
+        if (true) {
           /* 开屏动画：优先浏览器原生播放（video 直接可见、自动播放）；
              若 1s 内没有播放进度（被自动播放策略或省电策略拦住），自动切到 canvas 逐帧 seek 方案；
              两者都失败也会在 9s 兜底进入应用，不会永远卡在白屏 */
@@ -199,22 +199,6 @@
           setTimeout(finish, 11500);
           return;
         }
-        document.documentElement.classList.add('shell-mode');
-        /* 桌面外壳样式由 JS 注入，避免被 postcss-px-to-viewport 转成 vw */
-        var style = document.createElement('style');
-        style.textContent =
-          'html.shell-mode,html.shell-mode body{height:100%;margin:0;background:#F1E7D5}' +
-          'html.shell-mode body{display:flex;padding:20px 0;box-sizing:border-box}' +
-          'html.shell-mode #app{display:none}' +
-          'html.shell-mode .phone-frame{width:375px;height:667px;margin:auto;flex:none;' +
-          'border:8px solid #4A3524;border-radius:30px;background:#FFFDF8;' +
-          'box-shadow:0 24px 70px rgba(74,51,28,.18)}';
-        document.head.appendChild(style);
-        var frame = document.createElement('iframe');
-        frame.className = 'phone-frame';
-        frame.title = '面经 H5';
-        frame.src = location.pathname + '?embed=1' + location.hash;
-        document.body.appendChild(frame);
       })();
     </script>
     <script type="module" src="/src/main.ts"></script>
