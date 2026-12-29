@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue'
+import BackButton from '@/components/BackButton.vue'
 import { getArticleDetailAPI, updateCollectAPI, updateLikeAPI, type Article } from '@/apis/article'
 import { useUserStore } from '@/stores/user'
 import { addComment, getComments, removeComment, type CommentItem } from '@/utils/comment'
@@ -242,7 +243,10 @@ const onDeleteComment = async (item: CommentItem) => {
     <!-- 顶部导航栏 -->
     <van-nav-bar title="面经详情" fixed>
       <template #right>
-        <BrandLogo back />
+        <BrandLogo />
+      </template>
+      <template #left>
+        <BackButton />
       </template>
     </van-nav-bar>
     <!-- 文章详情头部 -->

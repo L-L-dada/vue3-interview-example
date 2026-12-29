@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue'
+import BackButton from '@/components/BackButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
@@ -45,7 +46,10 @@ const readAll = () => {
   <div class="notice-view">
     <van-nav-bar fixed title="收到的评论">
       <template #right>
-        <BrandLogo back />
+        <BrandLogo />
+      </template>
+      <template #left>
+        <BackButton />
       </template>
     </van-nav-bar>
 

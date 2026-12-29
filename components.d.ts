@@ -12,6 +12,7 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     ArticleItem: typeof import('./src/components/ArticleItem.vue')['default']
+    BackButton: typeof import('./src/components/BackButton.vue')['default']
     BrandLogo: typeof import('./src/components/BrandLogo.vue')['default']
     OptListView: typeof import('./src/components/OptListView.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

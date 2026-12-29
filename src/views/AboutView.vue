@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue'
+import BackButton from '@/components/BackButton.vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -17,7 +18,10 @@ const features = [
   <div class="subpage about-view">
     <van-nav-bar title="关于我们" fixed>
       <template #right>
-        <BrandLogo back />
+        <BrandLogo />
+      </template>
+      <template #left>
+        <BackButton />
       </template>
     </van-nav-bar>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue'
+import BackButton from '@/components/BackButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import { showSuccessToast, showToast } from 'vant'
 
@@ -87,7 +88,10 @@ const onSubmit = async () => {
   <div class="subpage feedback-view">
     <van-nav-bar title="意见反馈" fixed>
       <template #right>
-        <BrandLogo back />
+        <BrandLogo />
+      </template>
+      <template #left>
+        <BackButton />
       </template>
     </van-nav-bar>
 
