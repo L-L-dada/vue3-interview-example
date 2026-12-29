@@ -11,11 +11,11 @@ const goBack = () => {
     router.back()
     return
   }
-  if (router.currentRoute.value.path === '/article') {
+  if (router.currentRoute.value.path === '/home') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
-  router.replace('/article')
+  router.replace('/home')
   window.scrollTo({ top: 0 })
 }
 </script>

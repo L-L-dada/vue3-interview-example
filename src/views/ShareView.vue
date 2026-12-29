@@ -15,7 +15,7 @@ const showSheet = ref(false)
 // 分享链接（当前应用地址，指向面经首页）
 const shareLink = computed(() => {
   const { origin, pathname } = window.location
-  return `${origin}${pathname}#/article`
+  return `${origin}${pathname}#/home`
 })
 
 // 邀请文案

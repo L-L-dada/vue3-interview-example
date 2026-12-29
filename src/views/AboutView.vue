@@ -4,7 +4,7 @@ import BackButton from '@/components/BackButton.vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const goHome = () => router.push('/article')
+const goHome = () => router.push('/home')
 
 const features = [
   { icon: 'notes-o', title: '精选面经', desc: '推荐按权重 / 最新按时间，汇集一线大厂前端面经' },

@@ -31,20 +31,20 @@ const routes: RouteRecordRaw[] = [
     path: '/login',
     component: LoginView,
     meta: {
-      title: '用户登录'
+      title: '登录'
     }
   },
   {
     path: '/register',
     component: RegisterView,
     meta: {
-      title: '用户注册'
+      title: '注册'
     }
   },
-  // 兼容课程 / 静态托管示例中的首页地址（如 https://xxx.atomgit.net/interview-ai/#/home）
+  // 兼容旧地址：/article 统一跳转到课件首页 /home
   {
-    path: '/home',
-    redirect: '/article'
+    path: '/article',
+    redirect: '/home'
   },
   // 文章列表路由
   {
@@ -87,13 +87,13 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: Layout,
-    redirect: '/article', // 重定向
+    redirect: '/home', // 重定向到首页
     meta: {
       title: '面经'
     },
     children: [
       {
-        path: 'article',
+        path: 'home',
         component: HomeView,
         meta: {
           title: '首页'
@@ -145,7 +145,7 @@ const whiteList: string[] = ['/login', '/register']
 router.beforeEach((to) => {
   // 设置页面标题
   if (to.meta.title) {
-    document.title = `面经 | ${to.meta.title}`
+    document.title = to.meta.title + ' | 面经'
   }
 
   const token = getStoredToken()

@@ -6,11 +6,11 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 const goHome = async () => {
-  if (router.currentRoute.value.path === '/article') {
+  if (router.currentRoute.value.path === '/home') {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
-  await router.push('/article')
+  await router.push('/home')
   window.scrollTo({ top: 0 })
 }
 </script>
